@@ -17,7 +17,8 @@ CHECKER = os.environ.get("ANTT") or next(
     (p for profile in ("release", "debug") if (p := ANTT / "target" / profile / "antt").is_file()),
     "antt",
 )
-PROJECT = {"name": "workbench", "src": ".", "mounts": {"std": str(ANTT / "lib")},
+PROJECT = {"name": "workbench", "src": ".", "mounts": {"std": str(ANTT / "lib"),
+           "native": str(ANTT / "lib/native")},
            "native-extensions": ["nat"]}
 DEFAULT_MODEL = "qwen2.5-coder:7b"
 MAX_TRIES = 5
@@ -26,7 +27,7 @@ MAX_TRIES = 5
 def validate(task, implementation, proof):
     # Only single-line expressions, no comments, declarations or directives.
     for label, value, words in (
-        ("implementation", implementation, [*task.args.split(), "min", "max"]),
+        ("implementation", implementation, [*task.args.split(), *task.operators]),
         ("proof", proof, ["omega", "grind", "grind_qf", "refl"]),
     ):
         if not isinstance(value, str) or not value.strip() or len(value) > 256:
@@ -53,47 +54,77 @@ def summarize(task, report, code):
     if stopped := report["stopped"]:
         errors.append(stopped["message"] if isinstance(stopped, dict) and "message" in stopped
                       else str(stopped)[:1000])
-    # Verify the two intended declarations actually reached the kernel.
+    # Verify every intended declaration actually reached the kernel.
     accepted = (
         code == 0 and report["verdict"] == "accepted" and not report["caught"]
         and not errors and not goals and not report["holes"]["goals"]
         and not trust["assumed"] and not trust["on_trust"] and not trust["on_trust_elsewhere"]
         and trust["native_extensions"] == ["nat"] and not trust.get("native_warnings")
         and not report["reused_declarations"]
-        and [d["name"] for d in decls] == [task.name, "correct"]
+        and [d["name"] for d in decls] == [*task.helpers, task.name, "correct"]
         and all(d["kernel_checked"] and d["status"] == "admitted" and not d["assumed"] for d in decls)
     )
     if not accepted and not errors and not goals:
-        errors.append("No complete kernel verdict for both declarations. " + report["verdict"])
+        errors.append("Incomplete kernel verdict. " + report["verdict"])
     return dict(status="verified" if accepted else "open" if goals and not errors else "rejected",
                 verdict=report["verdict"], goals=goals, errors=errors,
                 checked=[d["name"] for d in decls if d["kernel_checked"]],
                 steps=report["counters"]["kernel_steps"])
 
 
-def check(task: Task, implementation: str, proof: str):
-    validate(task, implementation, proof)
-    start = time.monotonic()
-    source = task.source(implementation, proof)
+def invoke(source, command, *args):
     with tempfile.TemporaryDirectory(prefix="rattle-check-") as tmp:
         directory = Path(tmp)
         (directory / "antt-project.json").write_text(json.dumps(PROJECT))
         file = directory / "Lib.antt"
         file.write_text(source, encoding="utf8")
         try:
-            process = subprocess.run(
-                [CHECKER, "report", "--no-cache", "--memory-limit", "512MiB", file],
+            return subprocess.run(
+                [CHECKER, command, "--no-cache", "--memory-limit", "512MiB", file, *args],
                 capture_output=True, text=True, timeout=15,
             )
         except FileNotFoundError as exc:
             raise RuntimeError("Build AnTT or set ANTT to the checker executable.") from exc
         except subprocess.TimeoutExpired as exc:
             raise RuntimeError("AnTT exceeded 15 seconds. No verdict.") from exc
-        if process.returncode not in (0, 1) or not process.stdout.strip():
-            raise RuntimeError("AnTT could not finish. " + process.stderr[:500])
-        result = summarize(task, json.loads(process.stdout), process.returncode)
+
+
+def check(task: Task, implementation: str, proof: str):
+    validate(task, implementation, proof)
+    start = time.monotonic()
+    source = task.source(implementation, proof)
+    process = invoke(source, "report")
+    if process.returncode not in (0, 1) or not process.stdout.strip():
+        raise RuntimeError("AnTT could not finish. " + process.stderr[:500])
+    result = summarize(task, json.loads(process.stdout), process.returncode)
     return dict(result, implementation=implementation, proof=proof, source=source,
                 ms=round((time.monotonic() - start) * 1000))
+
+
+def transact(implementation, proof, operation, balance, other, amount):
+    """Normalize the verified definition on exact decimal cents, never a Python replica."""
+    if operation not in ("deposit", "withdraw", "transfer"):
+        raise ValueError("Unknown operation.")
+    for value in (balance, other, amount):
+        if not isinstance(value, str) or not re.fullmatch(r"0|[1-9][0-9]{0,29}", value):
+            raise ValueError("Use nonnegative whole cents with at most 30 digits.")
+    result = check(TASKS["ledger"], implementation, proof)
+    if result["status"] != "verified":
+        raise ValueError("Verify the ledger before posting an entry.")
+    if operation == "transfer":
+        expression = f"transfer {balance} {other} {amount}"
+    else:
+        # The other account stays untouched on a deposit or withdrawal.
+        expression = f"let r = {operation} {balance} {amount} in (r.0, {other}, r.1)"
+    source = result["source"] + f"\nentry : ℕ × ℕ × Bool\nentry = {expression}\n"
+    process = invoke(source, "nf", "entry")
+    match = re.fullmatch(r"\(([0-9]+), ([0-9]+), (true|false)\)", process.stdout.strip())
+    if process.returncode or not match:
+        raise RuntimeError("AnTT did not return a ledger entry. Balances unchanged.")
+    first, second, accepted = match.groups()
+    if max(len(first), len(second)) > 30:
+        raise ValueError("This entry would exceed the demo's 30-digit balance limit.")
+    return dict(balance=first, other=second, accepted=accepted == "true")
 
 
 class LocalOnly(HTTPRedirectHandler):
@@ -136,30 +167,46 @@ def propose(model, task, current, feedback):
     count = task.contract.count("×") + 1
     shape = "one tactic" if count == 1 else f"a tuple of exactly {count} tactics"
     tactics = ["omega", "grind", "grind_qf", "refl"]
+    system = SYSTEM
+    fields = {"implementation": {"type": "string"}}
+    if task is TASKS["ledger"]:
+        system = """Write an AnTT transfer function and its proof. Return four JSON strings.
+test: a comparison of the form leb x y which means x ≤ y. Choose when funds suffice.
+approved: one triple (new sender, new receiver, true) when the test succeeds.
+declined: one triple (new sender, new receiver, false) otherwise.
+proof: a tuple of three grind tactics.
+Use only sender, receiver, amount, +, -, leb, true, false, parentheses and commas.
+Put spaces around operators. No comments, assignment, conditional or Markdown.
+The host combines your branches into cond (test) approved declined."""
+        fields = {k: {"type": "string"} for k in ("test", "approved", "declined")}
+        tactics = ["grind", "grind_qf"]
+        current = f"transfer : ℕ → ℕ → ℕ → ℕ × ℕ × Bool\nContract:\n{task.contract}"
     # All current exercises have a flat product of arithmetic goals. Constrain
     # the reply's shape, while leaving the tactic and implementation to the model.
     choices = [t if count == 1 else "(" + ", ".join([t] * count) + ")" for t in tactics]
+    fields["proof"] = {"type": "string", "enum": choices}
     prompt = (f"{task.description}\n{current}\nChecker feedback:\n{feedback}\n"
               f"The proof must be {shape}. Use the simplest formula for {task.name} "
               f"with arguments {task.args}. Natural subtraction already clamps to zero.")
     result = ollama("chat", {
         "model": model, "stream": False,
-        "format": {"type": "object", "required": ["implementation", "proof"],
-                   "properties": {"implementation": {"type": "string"},
-                                  "proof": {"type": "string", "enum": choices}}},
+        "format": {"type": "object", "required": list(fields), "properties": fields},
         "options": {"temperature": 0.15, "num_predict": 512},
-        "messages": [{"role": "system", "content": SYSTEM}, {"role": "user", "content": prompt}],
+        "messages": [{"role": "system", "content": system}, {"role": "user", "content": prompt}],
     })
     if "message" not in result:
         raise RuntimeError(result.get("error", "No reply from Ollama."))
     try:
         data = json.loads(result["message"]["content"])
         # Some models echo the equation's exact left side despite the prompt.
-        implementation = data["implementation"].strip().removeprefix(f"{task.name} {task.args} = ")
+        if task is TASKS["ledger"]:
+            implementation = f"cond ({data['test']}) {data['approved']} {data['declined']}"
+        else:
+            implementation = data["implementation"].strip().removeprefix(f"{task.name} {task.args} = ")
         proof = data["proof"].strip().removeprefix(f"correct {task.args} = ")
         return implementation, proof
     except (ValueError, KeyError, TypeError, AttributeError) as exc:
-        raise ValueError('Return only {"implementation":"…","proof":"…"} with two expressions.') from exc
+        raise ValueError("Return a JSON object with strings for " + ", ".join(fields)) from exc
 
 
 def run(task, implementation, proof, model, tries, generate=propose):

@@ -2,7 +2,7 @@
 
 Give a local model a broken function and a fixed theorem. Watch AnTT check its proposed implementation and proof, then send any remaining goals or errors back to the model. You can edit either expression yourself and recheck it.
 
-This first version covers short arithmetic functions in **AnTT**. It runs independently of the Rattle compiler. A passing result says the mathematical function satisfies the displayed theorem for all natural inputs, subject to the [AnTT trusted base](../antt/README.md#trusted-base) and native natural arithmetic. It says nothing about a compiled binary, machine integer overflow, resource use or whether the theorem captures your intent.
+The workbench covers arithmetic functions and a two-account ledger in **AnTT**. It runs independently of the Rattle compiler. A passing result says the mathematical function satisfies the displayed theorem for all natural inputs, subject to the [AnTT trusted base](../antt/README.md#trusted-base) and native natural arithmetic. It says nothing about a compiled binary, machine integer overflow, resource use or whether the theorem captures your intent.
 
 ## Run locally
 
@@ -26,7 +26,23 @@ For **Run agent**, start Ollama with a local coding model. The default is `qwen2
 antt/target/debug/antt check --no-cache /path/to/unpacked-folder
 ```
 
-The exported project mounts the standard library at its absolute path in this checkout. Update `mounts.std` if you move it.
+The exported project mounts the libraries at their absolute paths in this checkout. Update `mounts.std` and `mounts.native` if you move it.
+
+## Bank ledger
+
+Open [Bank ledger](http://127.0.0.1:8765/#ledger) with the server running. The example starts with $120.50 for Ines and $30.00 for Tomas. Transfer $25.25 to Tomas. The balances become $95.25 and $55.25, still totaling $150.50. Now try sending $56.00 back. The transfer is declined and neither balance changes.
+
+The [AnTT module](ledger/Lib.antt) contains three operations and their proofs. Check it independently from the repository root with `antt/target/debug/antt check --no-cache workbench/ledger/Lib.antt`.
+
+| Operation | Proved behavior |
+|---|---|
+| Deposit | Succeeds and adds exactly the requested cents to the selected balance. |
+| Withdrawal | Succeeds and deducts exactly the request up to and including the full balance. A larger request fails with the original balance. |
+| Transfer | Moves exactly the request when funded. An overdraft returns failure and both original balances. The sum of both accounts is invariant in either case. |
+
+Zero is an accepted no-op. The model uses nonnegative integer cents with no machine overflow. The demo limits each amount and resulting balance to 30 decimal digits in cents. Each entry rechecks the module and uses `antt nf` to evaluate the chosen function. The browser handles direction, decimal display and session history. It keeps fictional balances in memory until reset or reload. The proofs cover individual operations, excluding the UI, storage, authentication and concurrent transactions.
+
+Select **Start challenge** to replace the transfer with an unconditional debit and credit. The natural subtraction saturates at zero, so this version can create money. Try `(grind, grind, grind)` as its proof to see AnTT reject it. **Run agent** asks the model to supply the comparison, both return triples and a proof. The server combines those expressions with `cond`. The deposit and withdrawal definitions and proofs stay fixed. Posting is disabled until all six declarations pass. **Load example** restores the original module without resetting balances.
 
 ## CLI and tests
 
@@ -35,7 +51,7 @@ python3 workbench/agent.py packets --model qwen2.5-coder:7b --tries 3
 python3 -m unittest discover -s workbench -v
 ```
 
-The CLI prints one JSON event per line and exits successfully only on verification. Exercises are `capacity`, `clamp` and `packets`. The tests need a real checker and use scripted model responses so they work offline.
+The CLI prints one JSON event per line and exits successfully only on verification. Exercises are `capacity`, `clamp`, `packets` and `ledger`. The tests need a real checker and use scripted model responses so they work offline.
 
 ## Add a contract
 
@@ -53,6 +69,6 @@ Use simple lowercase names, space-separated natural arguments and one result of 
 
 ## What counts as verified
 
-Each check runs `antt report --no-cache` on a fresh, single-module project. The server requires a successful process exit, an accepted verdict, both expected kernel-checked declarations, no holes, no added axioms or unchecked assumptions, and only the native `nat` extension. A tactic failure is feedback. It does not establish that a theorem is false. Treat the toolchain as a research preview and use trusted local projects and models.
+Each check runs `antt report --no-cache` on a fresh, single-module project. The server requires a successful process exit, an accepted verdict, every expected declaration checked by the kernel, no holes, no added axioms or unchecked assumptions, and only the native `nat` extension. A tactic failure is feedback. It does not establish that a theorem is false. Treat the toolchain as a research preview and use trusted local projects and models.
 
 The design relates to upstream discussions of [fixed contracts](https://github.com/anthropics/rattle/issues/5), [agent tooling](https://github.com/anthropics/rattle/issues/62), [readable contracts](https://github.com/anthropics/rattle/issues/63) and [structured diagnostics](https://github.com/anthropics/rattle/issues/64). The workbench uses the existing AnTT JSON reports. It does not require the proposed [Rattle build diagnostics](https://github.com/anthropics/rattle/pull/108) or [macOS cache changes](https://github.com/anthropics/rattle/pull/83).

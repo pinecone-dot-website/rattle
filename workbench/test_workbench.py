@@ -9,7 +9,7 @@ import unittest
 from unittest.mock import patch
 import zipfile
 
-from agent import check, CHECKER, models, propose, run, TASKS
+from agent import check, CHECKER, models, propose, run, TASKS, transact
 from server import archive
 
 
@@ -52,6 +52,68 @@ class CheckerTests(unittest.TestCase):
                 package.extractall(tmp)
             self.assertEqual(Path(tmp, "Lib.antt").read_text(), result["source"])
             subprocess.run([CHECKER, "check", "--no-cache", tmp], check=True, capture_output=True)
+
+
+class LedgerTests(unittest.TestCase):
+    task = TASKS["ledger"]
+
+    def test_reference_and_export(self):
+        result = check(self.task, *self.task.example)
+        self.assertEqual(result["status"], "verified")
+        self.assertEqual(result["checked"], ["deposit", "deposit_correct", "withdraw",
+                                             "withdraw_correct", "transfer", "correct"])
+        with tempfile.TemporaryDirectory() as tmp:
+            with zipfile.ZipFile(io.BytesIO(archive(result))) as package:
+                package.extractall(tmp)
+            subprocess.run([CHECKER, "check", "--no-cache", Path(tmp, "Lib.antt")],
+                           check=True, capture_output=True)
+
+    def test_contract_excludes_wrong_transfers(self):
+        good, proof = self.task.example
+        for candidate in (
+            self.task.starter,
+            good.replace("receiver + amount", "receiver + amount + 1"),
+            good.replace("receiver + amount", "receiver"),
+            good.replace("sender, receiver, false", "0, receiver, false"),
+            good.replace("false", "true"),
+            "(sender, receiver, false)",  # conserves money but always declines
+        ):
+            with self.subTest(candidate=candidate):
+                result = check(self.task, candidate, proof)
+                self.assertEqual(result["status"], "rejected")
+                self.assertIn("transfer", result["checked"])
+                self.assertNotIn("correct", result["checked"])
+
+    def test_evaluate_transactions(self):
+        for op, amount, first, second, ok in (
+            ("deposit", "0", "25", "10", True),
+            ("deposit", "9007199254740993", "9007199254741018", "10", True),
+            ("withdraw", "25", "0", "10", True),
+            ("withdraw", "26", "25", "10", False),
+            ("transfer", "0", "25", "10", True),
+            ("transfer", "24", "1", "34", True),
+            ("transfer", "25", "0", "35", True),
+            ("transfer", "26", "25", "10", False),
+        ):
+            with self.subTest(op=op, amount=amount):
+                self.assertEqual(transact(*self.task.example, op, "25", "10", amount),
+                                 dict(balance=first, other=second, accepted=ok))
+
+    def test_refuse_unverified_or_invalid_entries(self):
+        with self.assertRaises(ValueError):
+            transact(self.task.starter, "?goal", "transfer", "0", "0", "1")
+        for value in ("-1", "1.5", "0\nentry = 0", 1, None, "9" * 31):
+            with self.subTest(value=value), self.assertRaises(ValueError):
+                transact(*self.task.example, "deposit", "0", "0", value)
+
+    @patch("agent.ollama")
+    def test_agent_branches_are_checked(self, request):
+        request.return_value = {"message": {"content": json.dumps({
+            "test": "leb amount sender", "approved": "(sender - amount, receiver + amount, true)",
+            "declined": "(sender, receiver, false)", "proof": "(grind, grind, grind)",
+        })}}
+        events = list(run(self.task, self.task.starter, "?goal", "test", 1))
+        self.assertEqual(events[-1]["result"]["status"], "verified")
 
 
 class AgentTests(unittest.TestCase):

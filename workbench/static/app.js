@@ -13,11 +13,12 @@ function values() {
   return {task: key, implementation: $("implementation").value, proof: $("proof").value};
 }
 function controls() {
-  for (const el of document.querySelectorAll("main button, input, select")) el.disabled = busy;
+  for (const el of document.querySelectorAll("main button, input, textarea, select")) el.disabled = busy;
   $("run").disabled = busy || !$("model").value || result?.status === "verified";
   $("download").disabled = busy || result?.status !== "verified";
   $("source").disabled = busy || !result;
   $("model").disabled = busy || !$("model").value;
+  $("postEntry").disabled = busy || key !== "ledger" || result?.status !== "verified";
 }
 function display(data) {
   result = data;
@@ -27,6 +28,11 @@ function display(data) {
   $("status").textContent = labels[status];
   $("status").className = "badge " + status;
   $("meta").textContent = "AnTT · No cache";
+  if (key === "ledger") {
+    $("ledgerNote").textContent = status === "verified"
+      ? "Entries use AnTT to evaluate the checked functions. Balances reset on reload."
+      : "Posting paused. Run the proof agent below or load the example to verify the transfer.";
+  }
   if (!data) {
     state.append(node("p", "Check the edited expressions or run the agent to get a new verdict."));
     controls();
@@ -36,9 +42,15 @@ function display(data) {
   $("proof").value = data.proof;
   $("meta").textContent += " · " + data.ms + " ms · " + data.steps.toLocaleString() + " kernel steps";
   if (status === "verified") {
-    state.append(node("div", "Contract satisfied", "small"),
-      node("code", "✓  " + tasks[key].contract, "success"),
-      node("p", "Both declarations passed the kernel check. No open goals or added axioms."));
+    state.append(node("div", "Contract satisfied", "small"));
+    const claims = key === "ledger" ? [
+      "Deposits add the exact amount.",
+      "Withdrawals and transfers decline when funds are short. Balances stay unchanged.",
+      "Approved transfers debit and credit the same requested amount.",
+      "Every transfer preserves the combined balance."
+    ] : [tasks[key].contract];
+    for (const claim of claims) state.append(node("code", "✓  " + claim, "success"));
+    state.append(node("p", "All " + data.checked.length + " declarations passed the kernel check. No open goals or added axioms."));
   }
   for (const goal of data.goals) {
     if (goal.context.length) state.append(node("div", "Context", "small"), node("code", goal.context.join("\n")));
@@ -112,19 +124,66 @@ function selectTask(id, reset = false) {
   key = id;
   const task = tasks[id];
   const draft = reset ? null : drafts[id];
+  $("ledger").hidden = id !== "ledger";
+  $("example").hidden = !task.example;
+  $("resetText").textContent = task.example ? "Start challenge" : "Reset";
+  const example = !reset && !draft && task.example;
   for (const button of $("tasks").children) button.setAttribute("aria-pressed", button.dataset.id === id);
   $("title").textContent = task.title;
   $("description").textContent = task.description;
-  $("signature").textContent = task.name + " : " + "ℕ → ".repeat(task.args.split(" ").length) + "ℕ";
+  $("signature").textContent = task.name + " : " + "ℕ → ".repeat(task.args.split(" ").length) + task.result_type;
   $("name").textContent = task.name;
   $("prefix").textContent = task.name + " " + task.args + " =";
   $("claim").textContent = "correct : (" + task.args + " : ℕ) →";
   $("contract").textContent = task.contract;
   $("proofPrefix").textContent = "correct " + task.args + " =";
-  $("implementation").value = draft?.implementation ?? task.starter;
-  $("proof").value = draft?.proof ?? "?goal";
+  $("implementation").value = example ? example[0] : draft?.implementation ?? task.starter;
+  $("proof").value = example ? example[1] : draft?.proof ?? "?goal";
   renderHistory();
-  manual(reset ? "Reset" : draft ? null : "Starter");
+  manual(reset ? "Reset" : draft ? null : example ? "Example" : "Starter");
+}
+
+// Keep decimal cents exact across JSON and the browser. Only AnTT updates a balance.
+let balances;
+function dollars(cents) {
+  const value = BigInt(cents);
+  return "$" + (value / 100n).toLocaleString("en-US") + "." + String(value % 100n).padStart(2, "0");
+}
+function showBalances() {
+  balances.forEach((b, i) => { $("balance" + i).textContent = dollars(b); });
+  $("total").textContent = dollars(BigInt(balances[0]) + BigInt(balances[1]));
+}
+function clearEntries() {
+  balances = ["12050", "3000"];
+  $("entries").replaceChildren();
+  showBalances();
+  if (result?.status === "verified") $("ledgerNote").textContent = "Practice balances reset.";
+}
+async function postEntry() {
+  const [whole, fraction = ""] = $("amount").value.split(".");
+  const amount = String(BigInt(whole + fraction.padEnd(2, "0")));
+  const index = Number($("account").value);
+  const operation = $("operation").value;
+  const label = $("operation").selectedOptions[0].text + " · " + $("account").selectedOptions[0].text;
+  $("ledgerNote").textContent = "Checking and evaluating in AnTT…";
+  try {
+    const response = await post("entry", {...values(), operation, balance: balances[index],
+      other: balances[1 - index], amount});
+    const entry = await response.json();
+    balances[index] = entry.balance;
+    balances[1 - index] = entry.other;
+    showBalances();
+    const row = node("div", "", "transaction");
+    row.append(node("span", label), node("strong", dollars(amount)),
+      node("span", entry.accepted ? "Posted" : "Insufficient funds", "badge " + (entry.accepted ? "verified" : "rejected")),
+      node("span", "Total " + $("total").textContent));
+    $("entries").prepend(row);
+    $("ledgerNote").textContent = entry.accepted
+      ? (operation === "transfer" ? "Transfer posted. Combined balance unchanged." : "Entry posted.")
+      : "Insufficient funds. Both balances are unchanged.";
+  } catch (e) {
+    $("ledgerNote").textContent = e.message;
+  }
 }
 async function runAgent() {
   const model = $("model").value, tries = Number($("tries").value);
@@ -187,21 +246,37 @@ async function init() {
     const button = node("button", task.title);
     button.prepend(node("span", String(index + 1).padStart(2,"0")));
     button.dataset.id = id;
-    button.onclick = () => selectTask(id);
+    button.onclick = () => { history.replaceState(null, "", "#" + id); selectTask(id); };
     $("tasks").append(button);
     historyByTask[id] = [];
   });
-  for (const el of document.querySelectorAll("input")) {
+  for (const el of document.querySelectorAll("#code input, #code textarea")) {
     el.oninput = () => { display(null); $("message").textContent = ""; };
-    el.onkeydown = e => { if (e.key === "Enter") manual(); };
+    el.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); manual(); } };
   }
   $("reset").onclick = () => selectTask(key, true);
+  $("example").onclick = () => {
+    [$("implementation").value, $("proof").value] = tasks[key].example;
+    manual("Example");
+  };
+  $("clear").onclick = clearEntries;
+  $("operation").onchange = () => {
+    const transfer = $("operation").value === "transfer";
+    $("account").options[0].text = transfer ? "Ines → Tomas" : "Ines";
+    $("account").options[1].text = transfer ? "Tomas → Ines" : "Tomas";
+  };
+  $("entryForm").onsubmit = e => {
+    e.preventDefault();
+    if (!$("postEntry").disabled) perform(postEntry);
+  };
   $("check").onclick = () => manual();
   $("run").onclick = () => perform(runAgent);
   $("download").onclick = () => perform(download);
   $("source").onclick = () => showDialog(true);
   $("help").onclick = () => showDialog(false);
-  selectTask(Object.keys(tasks)[0]);
+  clearEntries();
+  const hash = location.hash.slice(1);
+  selectTask(Object.hasOwn(tasks, hash) ? hash : Object.keys(tasks)[0]);
   await loadModels();
 }
 init().catch(e => { $("message").textContent = e.message; });

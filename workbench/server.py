@@ -8,7 +8,7 @@ import json
 from pathlib import Path
 import zipfile
 
-from agent import check, DEFAULT_MODEL, MAX_TRIES, models, PROJECT, run, TASKS
+from agent import check, DEFAULT_MODEL, MAX_TRIES, models, PROJECT, run, TASKS, transact
 
 STATIC = Path(__file__).parent / "static"
 FILES = {"/": ("index.html", "text/html"), "/app.js": ("app.js", "text/javascript"),
@@ -61,7 +61,7 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         if not self.allowed() or self.headers.get_content_type() != "application/json":
             return self.send_error(403)
-        if self.path not in ("/api/check", "/api/run", "/api/download"):
+        if self.path not in ("/api/check", "/api/run", "/api/download", "/api/entry"):
             return self.send_error(404)
         streaming = False
         try:
@@ -70,7 +70,13 @@ class Handler(BaseHTTPRequestHandler):
                 raise ValueError("Invalid request size.")
             data = json.loads(self.rfile.read(size))
             args = (TASKS[data["task"]], data["implementation"], data["proof"])
-            if self.path == "/api/run":
+            if self.path == "/api/entry":
+                if data["task"] != "ledger":
+                    raise ValueError("Select Bank ledger.")
+                entry = transact(*args[1:], data["operation"], data["balance"], data["other"], data["amount"])
+                self.start("application/json")
+                self.emit(entry)
+            elif self.path == "/api/run":
                 if data["model"] not in models():
                     raise ValueError("Select an installed local model.")
                 self.start("application/x-ndjson")
