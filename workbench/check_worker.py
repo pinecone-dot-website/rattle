@@ -72,6 +72,9 @@ async def scenarios(send):
                           (retry, "verified"), (vending, "verified")]:
         result = await send(job)
         require(result["status"] == expected, f"Expected {expected}, got {result['status']}")
+        if expected == "rejected":
+            require(result.get("counterexample") == dict(inputs=[5525, 9525, 5600],
+                    actual=[0, 15125, True], expected=[5525, 9525, False]), "Ledger counterexample")
         if job == vending:
             require(result["state"]["returned"] == 1850, "Vending state")
         if job == retry:

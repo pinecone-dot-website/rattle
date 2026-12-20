@@ -174,12 +174,17 @@
       }
     }
     if (buffer || !final) fail("failed");
+    if (final.status === "rejected" && guide) return final;
     if (final.status !== "verified") fail(final.status);
     if (!final.id || !Number.isInteger(final.checked) || final.checked <= 0) fail("failed");
     return final;
   }
 
   function render(row) {
+    if (row.status === "rejected") {
+      status(guide.rejected(row) || messages.rejected, "error");
+      return;
+    }
     const line = text => {
       const p = document.createElement("p");
       p.textContent = text;
@@ -229,9 +234,7 @@
     } catch (err) {
       const code = signal.aborted ? signal.reason : err.message;
       if (code === "expired" || code === "missing" || !download) reset();
-      if (!download && code === "rejected" && guide?.rejected()) {
-        status("AnTT rejected this rule or proof. The recorded counterexample shows where this rule fails.", "error");
-      } else if (code === "open" && get("proof")?.value.trim() === "?goal") {
+      if (code === "open" && get("proof")?.value.trim() === "?goal") {
         status("Proof unfinished. To put the proof back, select “Restore proof” and then “Check with AnTT”.", "open");
       } else {
         status(code === "cancel" ? "Stopped." : Object.hasOwn(messages, code) ? messages[code] : messages.failed, "error");

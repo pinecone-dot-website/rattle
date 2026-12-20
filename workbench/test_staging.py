@@ -97,6 +97,17 @@ class StagingTests(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual(response.status, 503)
                 self.assertEqual(await response.json(), {"status": "failed"})
 
+    async def test_rejected_examples_stream_without_export(self):
+        case = dict(inputs=[8, 3], actual=9, expected=5)
+        with patch.object(worker, "run_job", return_value=dict(status="rejected", counterexample=case)):
+            headers = dict(self.auth, Accept=staging.STREAM)
+            async with self.post("check", dict(GOOD, implementation="capacity + 1"), headers) as response:
+                result = json.loads((await response.read()).splitlines()[-1])
+                self.assertEqual(result["counterexample"], case)
+                self.assertEqual(result["status"], "rejected")
+            async with self.post("export", {"id": result["id"]}) as response:
+                self.assertEqual(response.status, 409)
+
     async def test_expiry_and_caps(self):
         with patch.object(worker, "run_job", return_value={"status": "open"}):
             async with self.post("check", GOOD) as response:

@@ -20,7 +20,9 @@ Run `uv run --with playwright python check.py` after building. It uses Chrome to
 
 The live and staging editors offer **Start challenge**. Steps 1 and 2 use recorded inputs. Step 3 shows what went wrong with the faulty rule and lets the visitor edit it with the supplied proof. Only a fresh verification completes the challenge. **Back to my draft** restores the original fields, including any proof hidden behind `?goal`.
 
-In the regular editor, choose **Try the faulty rule** and **Check with AnTT**. A rejection shows the recorded counterexample only when the rule matches the faulty expression, allowing spacing differences. Other rejected expressions get a general explanation. The browser never executes submitted code.
+In the parking editor, try `capacity + 1` and **Check with AnTT**. In the ledger, try `(sender, receiver, false)`. After a rejected proof, the [worker](../WORKER.md#protocol) can test the submitted function on ten inputs and report a mismatch. A counterexample labeled **Your rule** comes from this check. A **Recorded counterexample** describes the original exercise and remains available in the guide without the worker. The browser never executes submitted code.
+
+Run `uv run --with playwright python check_preview.py --examples` against the local preview or add `--public` after deploying both the client and worker. This separate test submits three jobs, including a correct rule with a bad proof. Passing the ten examples leaves the rule unverified and the download unavailable.
 
 In all builds, advance one step in the retry lab’s same-ID or fresh-ID scenario, or in either vending underpayment scenario. Choose an answer to reveal the outcome, or use the regular next action to skip the question. `check.py` covers these predictions. `check_preview.py` tests both repairs and checks that unrelated rejections get no recorded counterexample. `check_outage.py` covers both challenge editors and all four regular editors while the checker is unavailable.
 

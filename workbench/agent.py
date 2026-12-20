@@ -76,7 +76,7 @@ def summarize(task, report, code):
                 steps=report["counters"]["kernel_steps"])
 
 
-def invoke(source, command, *args, project=PROJECT):
+def invoke(source, command, *args, project=PROJECT, timeout=15):
     with tempfile.TemporaryDirectory(prefix="rattle-check-") as tmp:
         directory = Path(tmp)
         (directory / "antt-project.json").write_text(json.dumps(project))
@@ -88,7 +88,7 @@ def invoke(source, command, *args, project=PROJECT):
             with tempfile.TemporaryFile(dir=tmp) as out, tempfile.TemporaryFile(dir=tmp) as err:
                 result = subprocess.run(
                     [CHECKER, command, "--no-cache", "--memory-limit", "512MiB", file, *args],
-                    stdin=subprocess.DEVNULL, stdout=out, stderr=err, timeout=15,
+                    stdin=subprocess.DEVNULL, stdout=out, stderr=err, timeout=timeout,
                 )
                 if out.tell() + err.tell() >= 2 * 1024 * 1024:
                     raise RuntimeError("Checker output limit exceeded. No verdict.")
@@ -99,7 +99,7 @@ def invoke(source, command, *args, project=PROJECT):
         except FileNotFoundError as exc:
             raise RuntimeError("Build AnTT or set ANTT to the checker executable.") from exc
         except subprocess.TimeoutExpired as exc:
-            raise CheckerTimeout("AnTT exceeded 15 seconds. No verdict.") from exc
+            raise CheckerTimeout(f"AnTT exceeded {timeout} seconds. No verdict.") from exc
 
 
 def check(task: Task, implementation: str, proof: str):

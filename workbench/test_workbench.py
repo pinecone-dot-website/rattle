@@ -11,6 +11,56 @@ import zipfile
 
 from agent import check, CHECKER, models, propose, run, TASKS, transact
 from server import archive
+import verification
+import worker
+
+
+class ExampleTests(unittest.TestCase):
+    def submit(self, rule, proof="omega", key="capacity"):
+        job = dict(op="check", task=key, implementation=rule, proof=proof)
+        result = verification.verify(job)
+        return worker.response(json.dumps(result).encode(), job)
+
+    def test_custom_examples(self):
+        self.assertEqual(self.submit("capacity + 1")["counterexample"],
+                         dict(inputs=[8, 3], actual=9, expected=5))
+        self.assertEqual(self.submit("5")["counterexample"], dict(inputs=[8, 0], actual=5, expected=8))
+        proof = TASKS["ledger"].example[1]
+        self.assertEqual(self.submit("(sender, receiver, false)", proof, "ledger")["counterexample"],
+                         dict(inputs=[5525, 9525, 5525], actual=[5525, 9525, False], expected=[0, 15050, True]))
+        wrong = TASKS["ledger"].example[0].replace("receiver + amount", "receiver")
+        self.assertEqual(self.submit(wrong, proof, "ledger")["counterexample"]["actual"], [0, 9525, True])
+
+    def test_passing_samples_are_not_a_proof(self):
+        for key, rule in [("capacity", "capacity - used"), ("ledger", TASKS["ledger"].example[0]),
+                          ("capacity", "min 100 (capacity - used)")]:
+            result = self.submit(rule, "refl", key)
+            self.assertEqual(result["status"], "rejected")
+            self.assertEqual(result["samples_passed"], len(verification.SAMPLES[key]))
+            self.assertNotIn("counterexample", result)
+
+    def test_only_sample_checked_definitions_after_rejection(self):
+        with patch.object(verification, "sample_rule") as sample:
+            self.assertEqual(self.submit("capacity - used")["status"], "verified")
+            self.assertEqual(self.submit("capacity + used", "?goal")["status"], "open")
+            self.assertEqual(self.submit("capacity +")["status"], "rejected")
+            sample.assert_not_called()
+
+    def test_failed_sample_is_still_a_rejection(self):
+        report = check(TASKS["capacity"], "capacity + 1", "omega")
+        with patch("agent.check", return_value=report):
+            for output in (verification.agent.CheckerTimeout(), subprocess.CompletedProcess([], 1, ""),
+                           subprocess.CompletedProcess([], 0, "(9, 9)"),
+                           subprocess.CompletedProcess([], 0, "(9, 9, 9, 9, 9, 9, 9, 9, 9, false)")):
+                with patch("agent.invoke", side_effect=[output]) as invoke:
+                    result = self.submit("capacity + 1")
+                    self.assertEqual(set(result), {"status", "message"})
+                    self.assertEqual(result["status"], "rejected")
+                    self.assertNotIn("correct :", invoke.call_args.args[0])
+                    self.assertEqual(invoke.call_args.kwargs["timeout"], 3)
+        with patch("agent.check", return_value=dict(report, ms=12000)), patch("agent.invoke") as invoke:
+            self.assertEqual(self.submit("capacity + 1")["status"], "rejected")
+            invoke.assert_not_called()
 
 
 class CheckerTests(unittest.TestCase):

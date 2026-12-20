@@ -1,6 +1,6 @@
 # Private verification worker
 
-[worker.py](worker.py) runs one isolated AnTT job at a time for the four [Phase 2B labs](PUBLIC_LAB_PLAN.md). The broker listens on a private Unix socket. Only a trusted local client running under the same account should connect. The public site still uses recordings.
+[worker.py](worker.py) runs one isolated AnTT job at a time for the four [Phase 2B labs](PUBLIC_LAB_PLAN.md). The broker listens on a private Unix socket. Only a trusted local client running under the same account should connect. The public beta uses the HTTP adapter to submit checks.
 
 ## Run on Linux
 
@@ -47,6 +47,14 @@ Send one newline-terminated UTF-8 JSON object per connection and keep the connec
 - **vending** rechecks the bundled Water and Tea machine with underpayment set to hold or refund. Up to 50 events select a coin, purchase, jam or cancellation. Slot numbers start at zero. The result includes credit, inserted, returned and earned cents, units sold and remaining stocks.
 
 A successful reply includes `status` set to `verified` and the number of checked declarations. Retry and vending add `rows` or `state`. Started jobs include `wait_ms` and end-to-end `elapsed_ms`. An incomplete proof returns `open` and a user proof error returns `rejected`. Treat `invalid`, `busy`, `timeout` and `failed` as **no proof verdict**. Raw diagnostics, paths, model calls, uploads and project overrides are outside the protocol.
+
+After a user proof rejection for capacity or ledger, the worker can evaluate the checked function separately from its rejected theorem. One extra uncached AnTT invocation evaluates ten fixed inputs in the same sandbox with a three-second timeout. Skip it if the proof check took 12 seconds or more. The original job limits still apply. The broker checks the inputs, output types and expected answer against the fixed contract. A rejection can include the first mismatch, for example
+
+```json
+{"status":"rejected","counterexample":{"inputs":[8,3],"actual":9,"expected":5}}
+```
+
+Parking inputs are capacity and occupied spaces. Ledger inputs are sender balance, receiver balance and payment in cents. A ledger result gives the two new balances and the approval flag. If all examples match, the rejection carries `samples_passed: 10`. Neither result allows export. An invalid definition, evaluation error, timeout or output outside the 15-digit display range leaves the rejection without sample evidence. Open proofs and verified submissions skip the search.
 
 ## Limits and trust boundary
 

@@ -16,6 +16,22 @@ OK = {"status": "verified", "checked": 2}
 
 
 class ProtocolTests(unittest.TestCase):
+    def test_counterexample_boundary(self):
+        case = dict(inputs=[8, 3], actual=9, expected=5)
+        reply = dict(status="rejected", counterexample=case)
+        for bad in (dict(case, inputs=[8, 4]), dict(case, inputs=[8, True]),
+                    dict(case, actual=5), dict(case, expected=6), dict(case, actual=-1),
+                    dict(case, actual=True), dict(case, actual=10**15), dict(case, source="secret")):
+            with self.assertRaises(ValueError):
+                worker.response(json.dumps(dict(reply, counterexample=bad)).encode(), GOOD)
+        for bad in (dict(reply, status="open"), dict(reply, samples_passed=10),
+                    dict(status="rejected", samples_passed=9), dict(reply, errors=[])):
+            with self.assertRaises(ValueError):
+                worker.response(json.dumps(bad).encode(), GOOD)
+        ledger = dict(inputs=[5525, 9525, 5600], actual=[0, 15125, 1], expected=[5525, 9525, False])
+        with self.assertRaises(ValueError):
+            worker.response(json.dumps(dict(reply, counterexample=ledger)).encode(), dict(GOOD, task="ledger"))
+
     def test_fail_closed(self):
         for value in [[], None, {}, dict(GOOD, command="check"), dict(GOOD, task=[]),
                       dict(GOOD, implementation="a\nimport b"), dict(GOOD, proof="x"*257),

@@ -12,12 +12,47 @@ import time
 
 import factory
 import retries
-from verification import MAX_REQUEST, MAX_RESPONSE, parse, unique_object
+from verification import MAX_REQUEST, MAX_RESPONSE, SAMPLES, expected, parse, unique_object
 from worker_sandbox import scope
 
 WAIT_SECONDS = 15
 JOB_SECONDS = 22
 TOTAL_SECONDS = 32
+
+
+def diagnostic(data, key):
+    """Validate sandbox evidence again at both the broker and HTTP boundary."""
+    fields = set(data) - {"status", "message"}
+    if not fields:
+        return {}
+    if data["status"] != "rejected" or key not in SAMPLES:
+        raise ValueError
+    if fields == {"samples_passed"}:
+        count = data["samples_passed"]
+        if type(count) is not int or count != len(SAMPLES[key]):
+            raise ValueError
+        return {"samples_passed": count}
+    if fields != {"counterexample"}:
+        raise ValueError
+    case = data["counterexample"]
+    if not isinstance(case, dict) or set(case) != {"inputs", "actual", "expected"}:
+        raise ValueError
+    inputs = case["inputs"]
+    if (not isinstance(inputs, list) or any(type(n) is not int for n in inputs)
+            or tuple(inputs) not in SAMPLES[key]):
+        raise ValueError
+    for value in (case["actual"], case["expected"]):
+        if key == "ledger":
+            if not isinstance(value, list) or len(value) != 3 or type(value[2]) is not bool:
+                raise ValueError
+            numbers = value[:2]
+        else:
+            numbers = [value]
+        if any(type(n) is not int or not 0 <= n < 10**15 for n in numbers):
+            raise ValueError
+    if case["expected"] != expected(key, inputs) or case["actual"] == case["expected"]:
+        raise ValueError
+    return {"counterexample": case}
 
 
 def response(raw, job):
@@ -27,8 +62,9 @@ def response(raw, job):
     if status in ("invalid", "failed", "timeout"):
         return dict(status=status)
     if job["op"] == "check" and status in ("open", "rejected"):
-        return dict(status=status, message="Complete the remaining proof goals." if status == "open"
-                    else "The checker could not prove the submitted rule.")
+        message = ("Complete the remaining proof goals." if status == "open"
+                   else "The checker could not prove the submitted rule.")
+        return dict(status=status, message=message, **diagnostic(data, job["task"]))
     checked = data["checked"]
     if status != "verified" or type(checked) is not int or checked <= 0:
         raise ValueError

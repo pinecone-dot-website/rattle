@@ -75,6 +75,38 @@ def challenge(page, lab):
     expect(evidence).to_be_hidden()
 
 
+def examples(page):
+    visit(page, "playground")
+    page.fill("#implementation", "capacity + 1")
+    check(page, "rejected")
+    expect(page.locator("#case-title")).to_have_text("Counterexample · Your rule")
+    expect(page.locator("#actual")).to_have_text("9 free spaces")
+    expect(page.locator("#expected")).to_have_text("5 free spaces")
+    page.click("#case-hint summary")
+    expect(page.locator("#case-advice")).to_be_visible()
+    page.click("#edit-rule")
+    expect(page.locator("#implementation")).to_be_focused()
+    page.click("#example")
+    expect(page.locator("#counterexample")).to_be_hidden()
+    page.fill("#proof", "refl")
+    check(page, "passed all 10")
+    expect(page.locator("#counterexample")).to_be_hidden()
+    visit(page, "ledger")
+    for _ in range(3):
+        page.click("#advance")
+    page.fill("#implementation", "(sender, receiver, false)")
+    check(page, "rejected")
+    expect(page.locator("#case-title")).to_have_text("Counterexample · Your rule")
+    expect(page.locator("#actual")).to_contain_text("Declined")
+    expect(page.locator("#expected")).to_contain_text("Approved")
+    expect(page.locator("#promise")).to_contain_text("can cover")
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    page.fill("#implementation", "0")
+    expect(page.locator("#case-title")).to_contain_text("Recorded")
+    expect(page.locator("#verdict")).to_be_empty()
+    print("PASS custom counterexamples, passing samples and edits", flush=True)
+
+
 def real(page):
     challenge(page, "playground")
     with page.expect_download(timeout=43000) as event:
@@ -169,14 +201,19 @@ def recordings(page):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--public", action="store_true", help="Submit real checks to the public beta")
-    if parser.parse_args().public:
+    parser.add_argument("--examples", action="store_true", help="Test only the dynamic counterexamples")
+    args = parser.parse_args()
+    if args.public:
         BASE = "https://fable-mvp.fyi"
     with sync_playwright() as p:
         browser = p.chromium.launch(channel="chrome")
         page = browser.new_page()
         errors = []
         page.on("pageerror", lambda e: errors.append(str(e)))
-        real(page)
-        fallback(page)
+        if args.examples:
+            examples(page)
+        else:
+            real(page)
+            fallback(page)
         assert not errors, errors
         browser.close()

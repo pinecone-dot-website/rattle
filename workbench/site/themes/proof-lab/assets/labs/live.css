@@ -35,8 +35,8 @@
   .live h2 { font-size:26px }
 }
 #guide .primary { color:white }
-#hint { margin-top:10px; overflow-wrap:anywhere }
-#hint summary { cursor:pointer; color:var(--blue); font-weight:500 }
+#hint, #case-hint { margin-top:10px; overflow-wrap:anywhere }
+#hint summary, #case-hint summary { cursor:pointer; color:var(--blue); font-weight:500 }
 #hint code { color:var(--ink); font:14px var(--mono) }
 .live input:read-only, .live textarea:read-only { background:#f6f7fb }
 #counterexample { padding:14px; background:#fff9f4; border:1px solid #e5c9ba; border-radius:6px; margin-top:12px }
@@ -45,6 +45,8 @@
 #counterexample dl { display:flex; flex-wrap:wrap; gap:10px; margin:12px 0 }
 #counterexample dl div { flex:1 1 13rem }
 #counterexample dt { color:var(--dim); font-size:14px }
-#counterexample dd { margin:0; font-weight:600 }
+#counterexample dd { margin:0; font-weight:600; white-space:pre-line; overflow-wrap:anywhere }
+#edit-rule { margin-top:12px; color:var(--blue) }
+#case-slot #edit-rule { display:none }
 #actual { color:var(--rust) }
 #expected { color:var(--mint) }

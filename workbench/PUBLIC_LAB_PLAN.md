@@ -11,12 +11,13 @@
 | 1 · Public site                 | Published in `6bb65d65e`         | Seven Hugo pages, including four walkthroughs, served over HTTPS by nginx.                                   |
 | 2A · Interactive demonstrations | Published in `1539921e6`         | Browser controls replay recorded results. Visitors can inspect the AnTT source and proof results.            |
 | 2B · Live verification          | Public beta live                 | Let visitors edit bounded inputs, request a fresh check, understand failures and download verified examples. |
-| 2B · Guided challenges          | First version tested locally     | Repair the parking and transfer rules. Predict how the bank and vending machine respond.                     |
+| 2B · Guided challenges          | Public beta live in `66323b08c`   | Repair the parking and transfer rules. Predict how the bank and vending machine respond.                     |
+| 2B · Dynamic counterexamples    | Public beta live                 | Evaluate edited rules on ten inputs after a proof rejection. Show the first mismatch and a hint.             |
 | 2C · AI generation              | Proposed after live verification | Pilot RunPod for generation and repair, with human review of specifications and independent AnTT checks.     |
 
 ## Next steps for learning
 
-The first version covers the two recorded faulty expressions and four prediction questions. The [browser checks](site/README.md#guided-challenges) cover both repairs. Next, test the wording with a first-time visitor. For arbitrary edits, a future version could ask the isolated worker to evaluate a small set of inputs against the submitted rule. Keep that evaluation within the existing limits and show a counterexample only on a confirmed mismatch.
+The public challenges cover two recorded faulty expressions and four prediction questions. The [dynamic checks](site/README.md#guided-challenges) extend the two editors to custom rules. Next, have a first-time visitor try a repair, then compare a confirmed mismatch with a failed proof that passes every sample. Use their feedback to shape the recorded repair suggestions in step 3.
 
 1. **Explain failures with counterexamples.** Start with the parking and transfer editors. Show the inputs, actual result, expected result and the promise that failed. With eight spaces and three cars, addition reports eleven free spaces. The contract requires free plus used to equal the larger of capacity and occupancy. Here 11 + 3 gives 14 instead of 8. A rejected proof alone does not establish a bug in the rule. Only show a counterexample when the submitted rule actually fails on the displayed inputs.
 2. **Guide a repair.** Let visitors run a working case, introduce a mistake, inspect a failing case, change the rule themselves and verify their fix. Offer an optional hint, a way to start over and clear progress. In the replay labs, use predictions about duplicate payments and underpayment policies to teach what a contract covers. Keep recorded examples usable without the API. A successful example is evidence about one input. Only a fresh AnTT verdict can verify an edited rule.
