@@ -4,6 +4,8 @@ Give a local model a broken function and a fixed theorem. Watch AnTT check its p
 
 The workbench covers arithmetic functions, a two-account ledger and vending machines in **AnTT**. It runs independently of the Rattle compiler. A passing result says the mathematical function satisfies the displayed theorem for all natural inputs, subject to the [AnTT trusted base](../antt/README.md#trusted-base) and native natural arithmetic. It says nothing about a compiled binary, machine integer overflow, resource use or whether the theorem captures your intent.
 
+For private, resource-limited Linux checks, see the [isolated verification worker](WORKER.md) and [private staging API](STAGING.md). Both run separately from the local web app.
+
 ## Run locally
 
 Use Python 3.10 or later. The app has no Python package dependencies. From the repository root, build the checker once if needed, then start the server.
