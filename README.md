@@ -1,3 +1,23 @@
+# Fable MVP · A hands-on fork of Rattle
+
+We forked [Anthropic’s Rattle](https://github.com/anthropics/rattle) so you can change a line of code in your browser and see what happens to the proof. If an AI writes a program and proves it follows your rules, **how do you know you gave it the right rules?**
+
+☞ **[Try the retry lab](https://fable-mvp.fyi/experiments/retry/).** Leave **Lost reply · same ID** selected. Send Ines’s $25.25 payment, then retry it. Watch her balance at each bank.
+
+One bank charged her twice. The books balance at both banks. (Ines would like a second opinion.)
+
+Keeping the total constant leaves out a rather important promise. **The same payment request can move money only once.** Open **Inspect the mathematics** to see how the [reference bank](workbench/README.md#retry-lab) remembers its first answer and how AnTT, Rattle’s proof assistant, checks that promise.
+
+## What this fork adds
+
+- **[Four browser experiments](https://fable-mvp.fyi/experiments/).** Count parking spaces, catch a bank creating 75 cents, retry a payment and decide what a vending machine owes you for a quarter. Follow the annotated proofs, fix a broken rule and ask AnTT to check your repair. No installation required.
+- **[A local proof workbench](workbench/README.md#run-locally).** Repair a [two-account ledger](workbench/README.md#bank-ledger) yourself or give a local model a turn through Ollama. With the model running, you can also [design a vending machine in plain English](workbench/README.md#software-factory), review the rules and test the machine. No Rattle compiler build required.
+- **[The lab’s source](workbench/site/README.md) and [isolated verification worker](workbench/WORKER.md).** See how the site replays recorded examples, checks fresh submissions and looks for a counterexample when a proof fails.
+
+Fable MVP is [a rack & pinecone concern](https://rack.and.pinecone.website/), unaffiliated with Anthropic. The experiments check mathematical models. Use fictional inputs and read the [security considerations](#security-considerations) before running the tools.
+
+---
+
 # Rattle
 
 Research preview. Not maintained and not accepting contributions.
@@ -60,8 +80,6 @@ The compiler itself is [bootstrapped directly from AnTT](rattle/README.md#bootst
 
 ## Getting Started
 
-- To turn English vending-machine requirements into a reviewed AnTT contract and test the generated machine, try the [software factory](workbench/README.md#software-factory).
-- To try a local AI proof agent with AnTT, open the [proof workbench](workbench/README.md). This branch includes arithmetic exercises, a [two-account ledger](workbench/README.md#bank-ledger) and a [retry lab](workbench/README.md#retry-lab) with an adversarial agent. All run without bootstrapping Rattle.
 - To write Rattle programs, [build the compiler](rattle/README.md#building-from-source) and read [the guide](rattle/docs/GUIDE.md).
 - To learn AnTT, read [the primer](antt/docs/primer.md).
 - To work with an AI model, give it [the two skills](skills). They follow the Agent Skills format, so you can copy them into your tool's folder of skills.
