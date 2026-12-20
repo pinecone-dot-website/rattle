@@ -2,7 +2,7 @@
 
 Give a local model a broken function and a fixed theorem. Watch AnTT check its proposed implementation and proof, then send any remaining goals or errors back to the model. You can edit either expression yourself and recheck it.
 
-The workbench covers arithmetic functions and a two-account ledger in **AnTT**. It runs independently of the Rattle compiler. A passing result says the mathematical function satisfies the displayed theorem for all natural inputs, subject to the [AnTT trusted base](../antt/README.md#trusted-base) and native natural arithmetic. It says nothing about a compiled binary, machine integer overflow, resource use or whether the theorem captures your intent.
+The workbench covers arithmetic functions, a two-account ledger and vending machines in **AnTT**. It runs independently of the Rattle compiler. A passing result says the mathematical function satisfies the displayed theorem for all natural inputs, subject to the [AnTT trusted base](../antt/README.md#trusted-base) and native natural arithmetic. It says nothing about a compiled binary, machine integer overflow, resource use or whether the theorem captures your intent.
 
 ## Run locally
 
@@ -27,6 +27,28 @@ antt/target/debug/antt check --no-cache /path/to/unpacked-folder
 ```
 
 The exported project mounts the libraries at their absolute paths in this checkout. Update `mounts.std` and `mounts.native` if you move it.
+
+## Software factory
+
+Open [Software factory](http://127.0.0.1:8765/factory) with the server running and a local Ollama coding model available. The first supported domain is vending machines. Try the prefilled request, or use a different policy.
+
+> Sell three cans of Cola at 60 cents each. Accept 10 and 50 cent coins. Refund insufficient payments immediately. Keep credit for cancellation if sold out. Return change and refund jams.
+
+1. **Draft specification** asks the architect to translate the English into a structured proposal. Inspect each product, price, starting quantity, coin denomination and refund policy. Edit any mismatch. Omitted details can become model guesses.
+2. **Review contract** asks a second model call to question the draft and propose actions. Compare the advice with the actual rules. The reviewer can be wrong. The formal preview shows the fixed statements with placeholders for the implementation and proof tactics. Edits require a new review.
+3. **Approve & build** locks this revision. The engineer chooses stock and credit checks, four result expressions and a proof tactic from a [restricted grammar](factory.py). The server assembles them with the [AnTT template](vending/Machine.antt.in). The model cannot edit the contract. Up to three attempts can use checker feedback. The simulator and export require a complete kernel verdict.
+4. Insert coins and choose products. Cancel, exhaust inventory, or check **Jam next selection**. **Run reviewer test** resets to opening stock before playing its proposed actions. The simulator replays up to 50 events using `antt nf`. Reset for a new history. **Check fault** reruns verification on a modified copy and leaves the approved machine unchanged.
+5. **Export verified project** rechecks the proof and packages `Lib.antt`, `spec.json` and `antt-project.json`. Check the unpacked source with `antt check --no-cache /path/to/Lib.antt`. The library mounts point to this checkout. Drafts and builds are temporary. Reloading drops the browser's handles, and restarting the server or exceeding its 64-snapshot limit expires old handles.
+
+### What the machine proves
+
+The machine supports 1–4 products priced at 1–9999 cents, 0–99 units of each, and 1–6 distinct coin denominations of 1–9999 cents. Underpayment and empty slots independently either retain credit or refund it. Jams take priority and refund all credit. Successful selections dispense one item and return exact change. A cancellation returns all remaining credit. AnTT checks those cases, changes to the selected slot, preservation of other slots, and by induction the accounting identity for every finite event history starting from the initial machine.
+
+```text
+inserted cents = current credit + returned cents + sales revenue
+```
+
+The code assumes sequential atomic actions, accurate stock and jam signals, and unlimited exact change. It permits holding credit until another event, with cancellation always available. Product labels are UI metadata. Hardware behavior, eventual delivery, persistence, the interpretation of English and the surrounding web app are outside the proof. Unsupported requirements need human review even if the model misses them.
 
 ## Bank ledger
 

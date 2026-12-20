@@ -10,9 +10,12 @@ import zipfile
 
 from agent import check, DEFAULT_MODEL, MAX_TRIES, models, PROJECT, run, TASKS, transact
 import retries
+import factory
 
 STATIC = Path(__file__).parent / "static"
 FILES = {"/": ("index.html", "text/html"), "/app.js": ("app.js", "text/javascript"),
+         "/factory": ("factory.html", "text/html"), "/factory.js": ("factory.js", "text/javascript"),
+         "/factory.css": ("factory.css", "text/css"),
          "/retry": ("retry.html", "text/html"), "/retry.js": ("retry.js", "text/javascript"),
          "/retry.css": ("retry.css", "text/css"),
          "/style.css": ("style.css", "text/css")}
@@ -23,6 +26,8 @@ def archive(result):
     with zipfile.ZipFile(buffer, "w") as package:
         package.writestr("Lib.antt", result["source"])
         package.writestr("antt-project.json", json.dumps(PROJECT, indent=2))
+        if "spec" in result:
+            package.writestr("spec.json", json.dumps(result["spec"], indent=2))
     return buffer.getvalue()
 
 
@@ -67,15 +72,24 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         if not self.allowed() or self.headers.get_content_type() != "application/json":
             return self.send_error(403)
-        if self.path not in ("/api/check", "/api/run", "/api/download", "/api/entry",
+        if self.path not in ("/api/check", "/api/run", "/api/download", "/api/entry", "/api/factory",
                              "/api/retry", "/api/adversary", "/api/stress"):
             return self.send_error(404)
         streaming = False
         try:
             size = int(self.headers.get("Content-Length", 0))
-            if not 0 < size <= 4096:
+            if not 0 < size <= (16384 if self.path == "/api/factory" else 4096):
                 raise ValueError("Invalid request size.")
             data = json.loads(self.rfile.read(size))
+            if self.path == "/api/factory":
+                result = factory.api(data["operation"], data)
+                if data["operation"] == "export":
+                    self.start("application/zip")
+                    self.wfile.write(archive(result))
+                else:
+                    self.start("application/json")
+                    self.emit(result)
+                return
             if self.path in ("/api/retry", "/api/adversary", "/api/stress"):
                 if self.path == "/api/retry":
                     result = retries.audit(data["requests"])

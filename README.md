@@ -60,6 +60,7 @@ The compiler itself is [bootstrapped directly from AnTT](rattle/README.md#bootst
 
 ## Getting Started
 
+- To turn English vending-machine requirements into a reviewed AnTT contract and test the generated machine, try the [software factory](workbench/README.md#software-factory).
 - To try a local AI proof agent with AnTT, open the [proof workbench](workbench/README.md). This branch includes arithmetic exercises, a [two-account ledger](workbench/README.md#bank-ledger) and a [retry lab](workbench/README.md#retry-lab) with an adversarial agent. All run without bootstrapping Rattle.
 - To write Rattle programs, [build the compiler](rattle/README.md#building-from-source) and read [the guide](rattle/docs/GUIDE.md).
 - To learn AnTT, read [the primer](antt/docs/primer.md).

@@ -1,0 +1,103 @@
+from Prim.Native.Nat use ℕ, ◌+◌, ◌-◌, ◌*◌, ◌≤◌, ◌<◌
+from native.Bool use eqb, leb
+from std.Bool use Bool, cond, true, false
+from std.List use List, [], ◌∷◌
+from std.Path use ◌≡◌, refl
+from std.Logic use ◌≢◌
+
+-- Product and coin slots start at zero. Values are whole cents.
+abbrev priceOf : ℕ → ℕ
+priceOf i = $prices
+
+abbrev stockOf : ℕ → ℕ
+stockOf i = $stocks
+
+abbrev coinOf : ℕ → ℕ
+coinOf i = $coins
+
+-- Result fields: remaining credit, stock, returned cents, units dispensed.
+abbrev Sale : Type 0
+Sale = ℕ × ℕ × ℕ × ℕ
+
+vend : ℕ → ℕ → ℕ → Bool → Sale
+vend credit stock price jam = $implementation
+
+covered : (credit stock price : ℕ) → 0 < stock → price ≤ credit →
+    vend credit stock price false ≡ (0, stock - 1, credit - price, 1)
+unfolding vend
+covered credit stock price = $proof
+
+short : (credit stock price : ℕ) → 0 < stock → credit < price →
+    vend credit stock price false ≡ $short
+unfolding vend
+short credit stock price = $proof
+
+empty : (credit stock price : ℕ) → stock ≡ 0 →
+    vend credit stock price false ≡ $empty
+unfolding vend
+empty credit stock price = $proof
+
+jammed : (credit stock price : ℕ) → vend credit stock price true ≡ (0, stock, credit, 0)
+unfolding vend
+jammed credit stock price = $proof
+
+sale_cash : (c s p : ℕ) (j : Bool) →
+    (vend c s p j).0 + (vend c s p j).2 + (vend c s p j).3 * p ≡ c
+unfolding vend
+sale_cash c s p j = $proof
+
+sale_stock : (c s p : ℕ) (j : Bool) →
+    (vend c s p j).1 + (vend c s p j).3 ≡ s
+unfolding vend
+sale_stock c s p j = $proof
+
+-- State fields: credit, stock by slot, inserted, returned, earned, items sold.
+abbrev State : Type 0
+State = ℕ × (ℕ → ℕ) × ℕ × ℕ × ℕ × ℕ
+
+abbrev initial : State
+initial = (0, stockOf, 0, 0, 0, 0)
+
+data Event : Type 0 where
+  insert : ℕ → Event
+  cancel : Event
+  select : ℕ → Bool → Event
+
+abbrev step : State → Event → State
+step m (insert k) = (m.0 + coinOf k, m.1, m.2 + coinOf k, m.3, m.4, m.5)
+step m cancel = (0, m.1, m.2, m.3 + m.0, m.4, m.5)
+step m (select i j) =
+    let r = vend m.0 (m.1 i) (priceOf i) j in
+    (r.0, (λ k. cond (eqb k i) r.1 (m.1 k)), m.2, m.3 + r.2, m.4 + r.3 * priceOf i, m.5 + r.3)
+
+cancel_refunds : (m : State) → step m cancel ≡ (0, m.1, m.2, m.3 + m.0, m.4, m.5)
+cancel_refunds m = refl
+
+insert_credit : (m : State) (i : ℕ) → (step m (insert i)).0 ≡ m.0 + coinOf i
+insert_credit m i = refl
+
+other_stock : (m : State) (i k : ℕ) (j : Bool) → i ≢ k → (step m (select i j)).1 k ≡ m.1 k
+other_stock m i k j different = grind
+
+selected_stock : (m : State) (i : ℕ) (j : Bool) →
+    (step m (select i j)).1 i + (vend m.0 (m.1 i) (priceOf i) j).3 ≡ m.1 i
+selected_stock m i j = grind (sale_stock m.0 (m.1 i) (priceOf i) j)
+
+abbrev Balanced : State → Type 0
+Balanced m = m.0 + m.3 + m.4 ≡ m.2
+
+preserve : (m : State) (e : Event) → Balanced m → Balanced (step m e)
+preserve m (insert _) h = omega
+preserve m cancel h = omega
+preserve m (select i j) h = omega (sale_cash m.0 (m.1 i) (priceOf i) j)
+
+abbrev run : State → List Event → State
+run m [] = m
+run m (e ∷ es) = run (step m e) es
+
+induction : (m : State) (es : List Event) → Balanced m → Balanced (run m es)
+induction m [] h = h
+induction m (e ∷ es) h = induction (step m e) es (preserve m e h)
+
+history_cash : (es : List Event) → Balanced (run initial es)
+history_cash es = induction initial es refl
