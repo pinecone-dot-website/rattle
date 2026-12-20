@@ -1,6 +1,6 @@
 {
   "retry": {
-    "revision": "7b74567b3",
+    "revision": "1ec2869fd",
     "data": {
       "cases": {
         "duplicate": {
@@ -195,7 +195,7 @@
     ]
   },
   "ledger": {
-    "revision": "7b74567b3",
+    "revision": "1ec2869fd",
     "data": {
       "checked": [
         [
@@ -1230,7 +1230,7 @@
     ]
   },
   "playground": {
-    "revision": "7b74567b3",
+    "revision": "1ec2869fd",
     "data": {
       "checked": [
         8,
@@ -1277,7 +1277,7 @@
     ]
   },
   "factory": {
-    "revision": "7b74567b3",
+    "revision": "1ec2869fd",
     "data": {
       "cases": {
         "short": [

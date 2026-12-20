@@ -1,8 +1,8 @@
 # Fable MVP public proof lab deployment plan
 
-**20 December 2026 · Phase 2A published · Phase 2B in progress**
+**20 December 2026 · Phase 2B public beta live**
 
-The [private browser preview](site/README.md#private-browser-preview) passed all four labs under the [dedicated staging account](BENCHMARKS.md#dedicated-account-trial). **Next, test under actual busy traffic and verify service shutdown and recovery.** Keep [fable-mvp.fyi](https://fable-mvp.fyi/) on recorded examples.
+**[Live verification is available in all four labs](https://fable-mvp.fyi/experiments/).** The [public checks](BENCHMARKS.md#public-beta-verification) passed after the corrected rollout. Keep one job running and one waiting until a measured peak trial confirms the impact on the shared host.
 
 ## Milestones
 
@@ -10,12 +10,12 @@ The [private browser preview](site/README.md#private-browser-preview) passed all
 | ------------------------------- | -------------------------------- | ------------------------------------------------------------------------------------------------------------ |
 | 1 · Public site                 | Published in `6bb65d65e`         | Seven Hugo pages, including four walkthroughs, served over HTTPS by nginx.                                   |
 | 2A · Interactive demonstrations | Published in `1539921e6`         | Browser controls replay recorded results. Visitors can inspect the AnTT source and proof results.            |
-| 2B · Live verification          | Dedicated staging tested         | Let visitors edit bounded inputs, request a fresh check, understand failures and download verified examples. |
+| 2B · Live verification          | Public beta live                 | Let visitors edit bounded inputs, request a fresh check, understand failures and download verified examples. |
 | 2C · AI generation              | Proposed after live verification | Pilot RunPod for generation and repair, with human review of specifications and independent AnTT checks.     |
 
 ## What shipped
 
-The [deployment script](site/deploy.sh) runs the [recorder](record.py) locally before building Hugo Extended. It stops on a failed check and publishes only the generated site. The browser reads results embedded from [recordings.json](site/data/recordings.json). The displayed revision identifies the model sources. The public site exposes no live verification or inference route.
+The [live installer](deploy/live/README.md) publishes the Hugo beta and a supervised verification service. Visitors can replay the embedded [recordings](site/data/recordings.json) without submitting anything. The same-origin API accepts session, check and export requests. AI inference remains off. The [recordings-only deployment script](site/deploy.sh) maintains the separate fallback site.
 
 All 33 workbench tests passed at the Phase 2A release. Browser checks passed on the published site at desktop and mobile widths. See the [site README](site/README.md) for recording, testing and deployment instructions and the [local workbench](README.md) for the full experiments.
 
@@ -51,23 +51,25 @@ The full API trials peaked at 120.01 MiB across nginx, API, broker, client and c
 
 - A standalone nginx instance and aiohttp serve the four labs over private Unix sockets at `/api/`. Host and Origin checks, streaming, session quotas, shared peer limits and disconnect cancellation are in place.
 - Each job uses the [isolated worker](WORKER.md), fixed templates and a fresh uncached check. Drafts expire with their session. Verified exports require a fresh check of the exact saved request. All four example archives passed independent Linux checks after transfer from macOS.
-- The initial trials ran under the unprivileged SSH operator. The [dedicated account](STAGING.md#dedicated-account) now runs the private API and checker. Each service launch expires after two hours. The [public site](site/README.md) and its nginx configuration are unchanged.
+- The initial trials ran under the unprivileged SSH operator. The [dedicated account](STAGING.md#dedicated-account) now runs the private API and checker. Each service launch expires after two hours. Production uses a separate permanent service and nginx routes.
 
 ### Browser controls tested on 20 December
 
-The staging build adds a restricted rule and proof editor for playground and ledger, an editable payment list for retry, and policy and sequence controls for vending. Standard production builds omit the editor and its assets. The [browser test](site/check_preview.py) exercised open and rejected proofs, verified work, ZIP download, invalidation on edit, a retry conflict, streaming and cancellation. Simulated busy, expired and offline responses left the recordings usable at 1280, 390 and 320 pixels. The separate production suite also passed at all three widths with no API calls.
+The staging and live builds add a restricted rule and proof editor for playground and ledger, an editable payment list for retry, and policy and sequence controls for vending. The recordings-only Hugo environment named `production` omits the editor and its assets. The [browser test](site/check_preview.py) exercised open and rejected proofs, verified work, ZIP download, invalidation on edit, a retry conflict, streaming and cancellation. Simulated busy, expired and offline responses left the recordings usable at 1280, 390 and 320 pixels. The separate production suite also passed at all three widths with no API calls.
 
 ### Dedicated account verified
 
 The dedicated account passed the browser suite, including a fresh ZIP download checked independently on the Mac. The former operator-owned instance is stopped. During the [monitored burst](BENCHMARKS.md#dedicated-account-trial), two long requests completed and six returned busy within 33 ms. The five sites returned 205 successful responses. Median latency rose by up to 10.83 ms and recovered after the trial.
 
-### Remaining before public verification
+The [15-minute run](BENCHMARKS.md#sustained-dedicated-trial) verified 45 checks, recovered after cancellation and passed 1,010 origin probes. The largest median increase was 4.92 ms. The queued replay waited 13.722 seconds against a 15-second limit. Keep one running job and one waiting. [All ten nginx logs](BENCHMARKS.md#traffic-coverage) recorded 592 other requests with zero HTTP 5xx responses. This exceeded the median of 213 and fell below the proposed peak threshold of 2,321.
 
-1. Measure the effect of the dedicated worker during a known period of high visitor traffic. Repeat the burst and cancellation checks and compare latency and error rates with the other sites active.
-2. Verify actual shutdown, recorded fallback and restart. Confirm that the private socket closes and old session credentials expire. Configure real client IP limits at the trusted proxy before considering public access.
-3. Review the [research warnings](../README.md#security-considerations), test service interruption and rollback, and assess latency with the other sites active. If sustained latency or error rates worsen, keep the site on recordings and evaluate a separate CPU worker.
+### Public beta rollout
 
-**Release criteria.** Independent sessions cannot read or alter each other's work. A visitor can edit an example, see a fresh verdict and independently check a passing download. The static labs remain usable with the API disabled. Complete the staging checks below before enabling public input.
+1. Activation completed on 20 December. The dedicated service passed its automatic restart check, Chrome exercised the public labs and the local checker accepted a fresh download. All five monitored HTTPS origins responded successfully.
+2. Keep the [research limitations](../README.md#security-considerations) visible. Accept bounded examples only. Production has a separate locked account, a single running job and a single waiting job. The public proxy restricts per-IP requests, sessions and concurrency. AI generation stays off. [Restore recordings](deploy/live/README.md#observe-and-roll-back) if service quality suffers.
+3. Before increasing usage, measure a 15-minute busy window between 6 and 7 a.m. Boise time, the busiest hour by median count. Compare the complete request volume with the prior two weeks' 90th percentile. Check errors before, during and after the trial. Avoid overlapping worker pools. If the worker causes timeouts, site errors or sustained latency increases, evaluate a separate CPU worker.
+
+**Release criteria.** Independent sessions cannot read or alter each other's work. A visitor can edit an example, see a fresh verdict and independently check a passing download. The static labs remain usable with the API disabled.
 
 ## Phase 2C · AI generation and repair
 
@@ -92,4 +94,4 @@ Stage each service privately under a separate service account. Record baseline m
 
 Enable verification and inference independently. Monitor queue depth, failures, resource use and AI spend without retaining submitted text. Disable inference on cost or provider problems. On memory pressure or degraded site latency, stop admitting verification jobs and drain the queue. Retain the previous static release and nginx configuration for rollback.
 
-The next review covers service recovery and the impact on other sites during peak traffic. Production service changes, paid inference and public access to each live service remain separate decisions.
+The next review covers performance during peak traffic and any service errors. Paid inference and AI access remain separate decisions.

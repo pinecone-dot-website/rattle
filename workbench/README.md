@@ -6,6 +6,8 @@ The workbench covers arithmetic functions, a two-account ledger and vending mach
 
 For private, resource-limited Linux checks, see the [isolated verification worker](WORKER.md) and [private staging API](STAGING.md). Both run separately from the local web app.
 
+The [public beta runbook](deploy/live/README.md) covers the dedicated verification service, nginx limits, deployment checks and rollback to recorded examples.
+
 ## Run locally
 
 Use Python 3.10 or later. The app has no Python package dependencies. From the repository root, build the checker once if needed, then start the server.

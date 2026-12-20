@@ -72,3 +72,53 @@ test -w /run/fable-staging/front.sock
 The [launcher](deploy/run-staging.sh) exposes only the private nginx socket to the operator's group. Its worker and API sockets remain in a mode-0700 subdirectory. The 192 MiB limit on the launcher unit covers the broker, API and nginx. Sandboxed jobs have their own 384 MiB user scopes. To stop early use `sudo systemctl stop fable-staging.service`. Inspect startup errors with `sudo journalctl -u fable-staging.service -n 30`. Check that the front socket disappears on shutdown.
 
 On the Mac, run [the browser preview](site/README.md#private-browser-preview). The default socket is `/run/fable-staging/front.sock`. For an isolated trial, the launcher also accepts a private absolute path ending in `/front.sock` as its only argument. Stop the temporary preview before switching accounts. Verify a real job through the dedicated account before treating provisioning as complete. A successful session handshake alone does not exercise the sandbox.
+
+## Recovery and sustained load
+
+Choose a private directory containing the trusted `api.tgz`, [launcher](deploy/run-staging.sh), [drill](deploy/recovery.py), [monitor](deploy/soak.py) and [log reader](deploy/traffic.py). Use the same unprivileged Debian account and digest as above. Extract into an empty directory, separate from the installed release.
+
+```sh
+umask 077
+echo "$digest  api.tgz" | sha256sum -c - &&
+trial=$(mktemp -d "$PWD/trial.XXXXXXXX") &&
+tar -xzf api.tgz -C "$trial" antt bubblewrap workbench deps &&
+cp run-staging.sh recovery.py soak.py "$trial/"
+```
+
+### Failure drill
+
+```sh
+(cd "$trial" && PYTHONPATH="$PWD/deps" /usr/bin/python3 -B -u soak.py --recovery)
+```
+
+The drill launches its own private sockets as the operator. It interrupts AnTT, terminates the broker with two outstanding requests and terminates the API. Only descendants of the disposable launcher are eligible for signals. Check for a failed request with no verdict, a successful subsequent proof, closed sockets, expired sessions and inaccessible old drafts and exports. The drill starts the stack again and exercises all four labs and a fresh export. Confirm that the runtime directory is empty and that no trial job scopes remain. Run the [browser outage test](site/README.md#private-browser-preview) separately.
+
+The dedicated transient service uses `Restart=no`. When a child exits, the launcher closes the stack. An operator must run the verified setup command again to start another two-hour window. Restart the local preview if its tunnel has exited. A fresh session and a real verification are required to confirm recovery.
+
+### Traffic window
+
+Use the local nginx access logs to choose a time. The reader reports request counts, including bots, and HTTP 5xx counts. It excludes the monitor's user agent and retains no request paths, addresses or submitted data. It reads current files matching `*access.log` and assumes chronological order and coverage of the previous 14 complete Boise days. Check rotation and the unreadable list before interpreting the counts. Missing intervals count as zero.
+
+```sh
+ionice -c3 nice -n 19 /usr/bin/python3 -I traffic.py > traffic.json
+python3 traffic.py --summary traffic.json
+```
+
+If necessary, an authorized operator can run the reviewed reader as the log owner from an interactive terminal. Shell redirection keeps the output private to the operator.
+
+```sh
+sudo -u www-data ionice -c3 nice -n 19 /usr/bin/python3 -I - < traffic.py > all-traffic.json
+python3 traffic.py --summary all-traffic.json
+```
+
+Pick an hour with consistently high counts. Reserve at least 17 minutes before the dedicated service expires and leave the private queue free of other tests. Run the following once.
+
+```sh
+systemctl show fable-staging.service -p ActiveEnterTimestamp -p RuntimeMaxUSec
+test -w /run/fable-staging/front.sock &&
+(cd "$trial" && PYTHONPATH="$PWD/deps" /usr/bin/python3 -B -u soak.py)
+```
+
+The monitor makes one loopback HTTPS request per site every five seconds during the 15-minute run. It checks the certificate and uses the actual hostname. It measures the four labs, an eight-request burst, a disconnect and a new ZIP through the dedicated private socket. A failed probe, a one-second response, two consecutive readings more than 25 ms above the site's baseline median, less than 650 MiB available, any swap-out, more than 256 pages swapped in or a new service memory event stops the run. Each excess request must return busy in under 250 ms. Investigate timeouts, abnormal verdicts and incomplete cleanup before repeating.
+
+Afterward, repeat the log command with `--end "$end"` after the script name (or after `-` for stdin). Set `end` to the printed end timestamp with its UTC offset. Compare the sum of `requests` with `historical_15m.p90` and review `http_5xx`. For planning, count a run as peak traffic only when the complete window reaches the 90th percentile of the previous two weeks of quarter-hour counts and the relevant logs are covered. A sustained computation trial alone cannot establish that the shared host was busy.

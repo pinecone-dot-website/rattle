@@ -1,6 +1,6 @@
 # Fable MVP
 
-[The public site](https://fable-mvp.fyi/) is a static Hugo project. Visitors replay recorded [workbench](../README.md) results in their browsers. Reading the walkthroughs and opening the proof source works without JavaScript. The public site has no live API route. The private preview uses a separate SSH tunnel.
+[The site](https://fable-mvp.fyi/) serves Hugo pages with recorded [workbench](../README.md) examples. Reading the walkthroughs and opening the proof source works without JavaScript. The live beta adds a same-origin verification API. The private preview uses a separate SSH tunnel.
 
 ## Record and test
 
@@ -37,7 +37,15 @@ Each recording remains interactive on its own. The private editor beneath it cal
 
 Run `uv run --with playwright python check_preview.py` in another terminal for the end-to-end checks. This submits real sample jobs. It then simulates busy, expired and unavailable responses and checks the fallback at three widths. The standard build and `check.py` exclude the private editor.
 
-## Publish
+Run `uv run --with-requirements ../requirements-staging.txt --with playwright python check_outage.py` for an independent failure test. It builds a temporary staging site and starts the real relay on a separate loopback port with a missing backend socket. Chrome must see 503 on each submission, keep downloads hidden and allow all four recorded examples to advance at 1280, 390 and 320 pixels. This test needs no SSH access. The ordinary preview launcher closes when the SSH tunnel exits, so test this fallback with the relay still running.
+
+## Live beta
+
+The [public beta installer](../deploy/live/README.md) uses a separate Hugo `live` build with four server-backed editors, a research notice and recorded examples. The ordinary `production` build is the recordings-only fallback. The private `staging` build still uses the local SSH preview. Keep the three build destinations separate.
+
+After activation, run `uv run --with playwright python check_preview.py --public` once from this directory. It submits real examples to the public site and verifies a ZIP download, then simulates API failures locally in the test browser.
+
+## Publish recordings
 
 The Droplet already has a dedicated nginx site and Certbot certificate for the apex and www names. The initial bootstrap script is in `deploy/setup-nginx.sh`. Routine updates need only SSH and rsync access to the site directory.
 

@@ -1,5 +1,6 @@
-"""Run with uv run --with playwright python check_preview.py while preview.py is up."""
+"""Exercise the local preview or explicitly request the public beta with --public."""
 
+import argparse
 import json
 import zipfile
 from playwright.sync_api import sync_playwright, expect
@@ -79,6 +80,10 @@ def fallback(page):
     check(page, "session ended")
     page.unroute("**/api/check")
     page.route("**/api/check", lambda r: r.abort())
+    recordings(page)
+
+
+def recordings(page):
     for width in (1280, 390, 320):
         page.set_viewport_size({"width": width, "height": 900})
         for lab in ("playground", "ledger", "retry", "factory"):
@@ -98,6 +103,10 @@ def fallback(page):
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--public", action="store_true", help="Submit real checks to the public beta")
+    if parser.parse_args().public:
+        BASE = "https://fable-mvp.fyi"
     with sync_playwright() as p:
         browser = p.chromium.launch(channel="chrome")
         page = browser.new_page()

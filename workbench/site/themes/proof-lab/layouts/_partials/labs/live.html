@@ -1,8 +1,11 @@
 <section class="lab live" id="live" data-kind="{{ . }}" hidden aria-labelledby="live-title">
   <div class="lab-top">
     <h2 id="live-title">Check your own {{ if eq . "retry" }}payments{{ else if eq . "factory" }}sequence{{ else }}rule{{ end }}</h2>
-    <span class="stamp">Private preview</span>
+    <span class="stamp">{{ if eq hugo.Environment "live" }}Live beta{{ else }}Private preview{{ end }}</span>
   </div>
+  {{ if eq hugo.Environment "live" }}
+    <p>Use fictional inputs only. AnTT checks this research model on the server. A passing result does not certify real software.</p>
+  {{ end }}
   <form id="editor" autocomplete="off">
     <fieldset id="inputs">
       {{ if or (eq . "ledger") (eq . "playground") }}
@@ -66,5 +69,5 @@
   </form>
   <p id="verdict" role="status" aria-atomic="true"></p>
   <div id="trace"></div>
-  <small>Only use fictional data. Checks run on the server. Reloading, a restart or 15 minutes of inactivity ends access to saved checks.</small>
+  <small>Checks stay in server memory for up to 15 minutes of inactivity. Reloading ends your access. If the checker is busy, the recorded example above still works.</small>
 </section>

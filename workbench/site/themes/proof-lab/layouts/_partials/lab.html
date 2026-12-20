@@ -10,7 +10,7 @@
     {{ partial (printf "labs/%s.html" $id) . }}
     <p id="note" role="status" aria-atomic="true"></p>
   </section>
-  {{ if eq hugo.Environment "staging" }}{{ partial "labs/live.html" $id }}{{ end }}
+  {{ if in (slice "staging" "live") hugo.Environment }}{{ partial "labs/live.html" $id }}{{ end }}
   <details class="proofs">
     <summary>Inspect the mathematics</summary>
     <p>In AnTT, <code>:</code> introduces a type or a claim, <code>=</code> gives its definition or proof, and <code>≡</code> says two values must be equal. AnTT ignores comments starting with <code>--</code>.</p>
@@ -36,6 +36,6 @@
 {{ $base := resources.Get "labs/common.js" }}
 {{ $lab := resources.Get (printf "labs/%s.js" $id) }}
 {{ $parts := slice $base $lab }}
-{{ if eq hugo.Environment "staging" }}{{ $parts = $parts | append (resources.Get "labs/live.js") }}{{ end }}
+{{ if in (slice "staging" "live") hugo.Environment }}{{ $parts = $parts | append (resources.Get "labs/live.js") }}{{ end }}
 {{ $script := $parts | resources.Concat (printf "%s.js" $id) | minify | fingerprint }}
 <script defer src="{{ $script.RelPermalink }}"></script>

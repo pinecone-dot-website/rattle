@@ -167,3 +167,80 @@ The live job scope reported 50,000 CPU microseconds per 100,000, 384 MiB memory,
 | signals.pinecone.website  | 11.70 / 19.86 / 11.43             |
 
 The monitor sampled each of the five home pages every 1.5 seconds, with 12 baseline, 19 load and 10 recovery readings per site. All 205 probes returned HTTP 200. The largest increase in median response time was 10.83 ms on Tabs. This was a controlled burst. Actual visitor traffic volume was unknown.
+
+## Recovery drill
+
+On 20 December 2026, the [failure drill](STAGING.md#failure-drill) ran on a disposable extraction of the same release as the dedicated service, under the unprivileged SSH operator. It used its own launcher, processes and sockets. The dedicated preview stayed available.
+
+| Interruption | Observed result |
+| --- | --- |
+| Kill AnTT during a long verification | HTTP 503 with no verdict. A capacity proof verified in 922 ms in the same session. |
+| Stop the broker with two requests outstanding | Both returned 503. The launcher closed the stack and the socket stopped accepting connections. |
+| Relaunch after broker failure and again after API termination | Old credentials returned 401. A new session received 404 for the prior draft and export. |
+| Exercise the recovered stack | Capacity, ledger, retry and vending all verified. A further stop and fresh launch verified capacity in 1.048 s. |
+
+Across the five origins, all 255 HTTPS probes succeeded. The largest median increase was 6.51 ms on Signals. Sampled available memory stayed at or above 963 MiB. Swap counters were unchanged. No trial sockets, AnTT, Bubblewrap or private nginx processes remained. The drill explicitly launched each replacement. The dedicated transient unit has automatic restart disabled.
+
+A separate [Chrome check](site/check_outage.py) used the real loopback relay with the backend socket absent. All 12 submissions across four labs and three widths received 503. Downloads stayed hidden and the recordings remained usable. The public build passed the same widths without making API requests.
+
+After the sustained run, a second drill checked a fresh ZIP against the submitted request after restarting the API stack. The three replacement sockets became ready 1.074, 1.184 and 1.073 seconds after launch. These times exclude detection and operator response. All four labs verified and all 250 probes succeeded. The disposable tree was removed after checking for residual processes, scopes and sockets.
+
+## Sustained dedicated trial
+
+On 20 December 2026 from 09:13:27 to 09:28:27 Boise time, [the monitor](deploy/soak.py) sent a mix of capacity, ledger, 16-delivery retry and 50-event vending checks through the dedicated private socket. It used one slot every 20 seconds and reserved two slots for an eight-request burst.
+
+All 45 admitted checks that ran to completion verified. Six excess requests returned busy in 44–46 ms. The two admitted burst jobs completed in 13.756 and 26.796 s. The second waited 13.722 s, leaving 1.278 s before the queue deadline. A separate streamed request was disconnected deliberately. The next proof waited 2 ms and completed in 1.172 s. The final export rechecked the example and the ZIP contained the submitted request.
+
+The five origins returned 200 on all 1,010 probes. Each site had 12 baseline samples, 180 during load and 10 after. The largest median increase was 4.92 ms on Signals. All five medians returned to within 0.5 ms of baseline. These times measure local TLS and origin response, excluding Internet transit.
+
+| Site | Median ms before / during / after | During p95 ms | During max ms |
+| --- | --- | ---: | ---: |
+| fable-mvp.fyi | 8.07 / 9.96 / 8.29 | 17.73 | 28.46 |
+| owneroperators.online | 8.13 / 11.89 / 8.48 | 24.02 | 40.97 |
+| rack.and.pinecone.website | 7.98 / 10.91 / 8.46 | 20.67 | 32.39 |
+| tabs.pinecone.website | 12.12 / 15.97 / 12.54 | 30.69 | 55.26 |
+| signals.pinecone.website | 9.57 / 14.49 / 9.79 | 25.50 | 56.37 |
+
+Available memory stayed at or above 1,013 MiB in the samples. Five pages were swapped in and none out. The maximum sampled service usage was 45.9 MiB, excluding the separate checker scopes. The dedicated service had no restarts or memory events. No AnTT or Bubblewrap processes remained under that account.
+
+### Traffic coverage
+
+All ten current nginx access logs covered the test window from 09:13:27 through 09:28:26 Boise time on 20 December. The main log contributed 575 requests and the other nine contributed 17. The combined total was **592 requests with zero HTTP 5xx responses**. The monitor's own requests were excluded. Counts include automated traffic and measure requests rather than unique visitors.
+
+The [log reader](deploy/traffic.py) compared the run with 1,344 quarter hours across 6–19 December, the previous 14 complete Boise days.
+
+| Requests per 15 minutes | Count |
+| --- | ---: |
+| Historical median | 213 |
+| Sustained trial | 592 |
+| Historical 90th percentile | 2,321 |
+| Historical 95th percentile | 2,910 |
+
+The [peak traffic check](STAGING.md#traffic-window) remains open. The run saw 2.8 times the median volume and about a quarter of the proposed peak threshold. The highest median hourly count was 3,268 from 6 to 7 a.m. Boise time. Counts for that hour ranged from 193 to 11,210 across the 14 days. Use the hour to choose a trial, then verify the actual 15-minute count.
+
+The historical logs contained 7,402 HTTP 5xx responses among 1,101,834 requests (0.67%). Those errors predate this trial. The aggregate cannot identify which upstream or site caused them. Compare errors immediately before, during and after the next run alongside the five monitored origins.
+
+## Public beta rehearsal
+
+On 20 December 2026 the [candidate nginx routes](deploy/live/routes.conf) ran in a temporary nginx process on a Unix socket against the dedicated staging service. The [proxy test](deploy/live/check-edge.sh) passed a real streamed proof and rechecked ZIP. It confirmed rejection of a different origin, GET, draft access, query strings and a body over 4 KiB. Excess requests received 429 even when the client supplied different forwarding headers.
+
+An isolated systemd user service ran the tested release at the proposed 25% API CPU quota and 192 MiB memory cap. After a TERM signal to the launcher, systemd recorded one automatic restart. A proof and export succeeded on both sides of the restart. Service memory peaked at 48,463,872 bytes, excluding job scopes. The installer repeats the recovery check under the permanent service account before switching nginx.
+
+Chrome exercised all four beta editors via the staging worker, including cancellation, failed and open proofs, a verified ZIP, and a retry conflict. Separate live builds with the API socket absent and recordings-only builds passed at 1280, 390 and 320 pixels. These rehearsals used local or private connections.
+
+### Activation and recovery
+
+The first activation on 20 December rolled back before the public switch. The Fable virtual host matched its original digest afterward. All five HTTPS origins returned 200, and an external request confirmed that the recorded playground remained available.
+
+The initial rehearsal omitted the production mount restrictions. A separate test on the Droplet reproduced a missing systemd manager socket with `ProtectHome=yes`. The corrected unit leaves home directories hidden and restores read-only access to the dedicated runtime directory. The new [service rehearsal](deploy/live/check-service.sh) reads the candidate unit's restrictions. The corrected rehearsal verified a proof and fresh ZIP before and after one automatic restart. The service peaked at 47,652,864 bytes excluding the checker scopes.
+
+### Public beta verification
+
+On 20 December 2026 the corrected service entered its running state at 17:14:35 UTC (10:14:35 a.m. Boise) after the installer's deliberate restart. The installed nginx virtual host matched the live configuration. The unit was enabled at boot, with automatic restart and no runtime expiry. Its restart count remained at one through the public checks.
+
+- [Chrome](site/check_preview.py) used the public HTTPS site for the playground, ledger, retry and vending labs. It passed the successful, rejected and unfinished examples, edit invalidation, retry conflict, progress streaming, cancellation and ZIP download. Simulated outages preserved the recorded controls at 1280, 390 and 320 pixels.
+- A separate 390-pixel Chrome session downloaded a fresh capacity ZIP. Its request, model and project mounts matched the trusted local example. Local AnTT with caching disabled accepted `remaining` and `correct` in 530 kernel steps with no goals or errors.
+- All five monitored HTTPS origins returned 200. The public www redirect pointed to the canonical HTTPS site. The experiments directory and security contact returned 200.
+- The installed API service reported a 25% CPU quota and a 192 MiB memory cap. The checker account's slice reported half a CPU and a 512 MiB cap. Both had swap disabled and zero memory limit events. No checker or Bubblewrap processes remained under the live account after testing.
+
+This verified the public deployment at normal test volume. The [peak traffic check](#traffic-coverage) remains open.
