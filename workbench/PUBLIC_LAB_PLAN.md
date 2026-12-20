@@ -6,7 +6,7 @@ Base revision `233987c86`. This proposal covers the [existing experiments](READM
 
 ## Recommendation
 
-Start with recorded, interactive examples on the existing DigitalOcean Droplet. Enable live AnTT checks only after a constrained Linux trial. Add RunPod inference last, with a separate spending limit and off switch. Visitors should always be able to explore a successful proof and a rejected change, even when both services are offline.
+Build the public site with Hugo Extended. Give each experiment its own page with a question, a worked example and a clear account of what the proof guarantees. Publish those pages and recorded walkthroughs on the existing DigitalOcean Droplet first. Enable live AnTT checks only after a constrained Linux trial. Add RunPod inference last, with a separate spending limit and off switch.
 
 ### Decisions for review
 
@@ -17,6 +17,72 @@ Start with recorded, interactive examples on the existing DigitalOcean Droplet. 
 | Inference | Pilot RunPod's hosted GLM-5.3 with synthetic prompts. Keep local Ollama for development. |
 | Spending | Start with a $2 daily inference budget across the lab and five AI runs per visitor per day. A factory run includes draft, review and up to three build attempts. |
 | Privacy | Explain what leaves the server before each AI workflow. No prompt logging or saved user projects by default. |
+
+## Hugo site structure
+
+Proposed location within the repository
+
+```text
+workbench/site/
+├── hugo.toml
+├── archetypes/experiments.md         # Writing guide for each new experiment
+├── content/
+│   ├── _index.md                     # Homepage and suggested starting point
+│   ├── how-it-works.md               # From an English request to a checked proof
+│   └── experiments/
+│       ├── _index.md                 # Experiment directory
+│       ├── playground/index.md
+│       ├── ledger/index.md
+│       ├── retry/index.md
+│       └── factory/index.md
+├── data/recordings/                  # Reviewed examples with source revisions
+├── themes/proof-lab/                 # Custom layouts, navigation, styles and scripts
+└── static/.well-known/security.txt
+```
+
+Use Markdown for the explanations. Give each page a title, summary, reading order and stable experiment ID in its front matter. Generate the homepage cards, index and next-experiment links from those fields. A shared experiment template pairs the explanation with the matching recording and loads only the controls that page needs. Reuse the workbench's browser code where possible and preserve the local server's existing routes.
+
+Build Hugo off the Droplet. Publish only the generated site to nginx. Keep the Python service behind `/api/` on the same domain. Visitors should be able to read the full examples as HTML with JavaScript disabled. With JavaScript enabled they can step through recordings even if the API is unavailable. Add Open Graph and Twitter card metadata for each page and confirm the security contact before launch.
+
+## Draft visitor guide
+
+### Home · Can we prove that AI-generated code works?
+
+An AI can suggest a program and a proof. You decide what the program should do. We write that rule precisely enough for a proof checker called AnTT to check the reasoning. Try breaking a rule below, then see what it takes to fix it.
+
+Start with the **proof playground**. Each experiment adds a question the previous one leaves open. The **How it works** page will explain the difference between testing one example and proving a rule for every allowed input. It will also explain why a rejected proof can mean the reasoning is incomplete, even when the code is right.
+
+### 1. Proof playground · How many slots are free?
+
+A buffer is a temporary storage area. Give it eight slots and fill three. The starting program adds the two numbers and reports eleven free slots. You can spot the mistake without reading any code.
+
+**Try it.** Change addition to subtraction. Five slots are free. Now try a report of ten occupied slots in a buffer of eight. Our rule says to return zero when usage exceeds capacity. In the arithmetic used here, subtraction stops at zero.
+
+**What the proof covers.** AnTT checks that the corrected formula returns the right count for every pair of nonnegative whole numbers. The proof makes no claim about the accuracy of the usage report. Two more exercises ask you to cap a number at 255 and to find the fewest eight-byte packets needed for a message.
+
+### 2. Bank ledger · Can a transfer create money?
+
+Ines has $120.50 and Tomas has $30.00. Send $25.25 from Ines to Tomas. Their balances become $95.25 and $55.25. Together they still have $150.50.
+
+**Try it.** Ask Tomas to send $56.00 back. The correct program declines and leaves both balances alone. The broken version credits Ines the full $56.00 while Tomas's balance stops at zero. It just created 75 cents.
+
+**What the proof covers.** Every funded transfer moves exactly the requested amount. Every overdraft leaves both balances unchanged. The total stays constant in both cases. The proof covers one transfer at a time. What if a payment request arrives twice?
+
+### 3. Retry lab · Should a declined payment succeed on retry?
+
+Start again with $30.00 in Tomas's account. He tries to send $50.00 and the bank declines. A payment of $25.25 arrives, so he now has enough money. His phone missed the first reply and sends the original request again.
+
+**Try it.** Replay the same request ID. The bank returns the original decline. Give the payment a new ID and it can succeed. Change the amount while reusing the original ID and the bank reports a conflict. Watch how a faulty system can preserve the total yet still charge someone twice.
+
+**What the proof covers.** With requests handled one at a time and receipts kept permanently, repeating a request cannot move money again. This holds even after any number of intervening requests. The proof assumes the receipts survive. It does not establish that a real database retains them through a crash.
+
+### 4. Software factory · Did the AI build the machine you meant?
+
+Ask for a machine that sells water for 75 cents and tea for $1.25. Put in a quarter and choose water. Should the machine keep the quarter while you find more coins, or return it immediately? Either answer can be correct. Your request left a choice open.
+
+**Try it.** Inspect the AI's proposed rules and the reviewer's question. Choose what happens on underpayment, then approve the rules. In a fresh sale, pay $1.00 for water and collect 25 cents in change. Repeat with a jam and expect the full dollar back. See which proof fails when a faulty version keeps the refund.
+
+**What the proof covers.** The AI selects from a limited set of vending-machine operations. AnTT checks the approved rules for sales, stock and refunds. After any finite sequence of actions, every cent inserted is still in credit, returned to a customer or earned in sales. The model assumes reliable jam detection and exact change. Only you can judge whether the approved rules match your intent.
 
 ## What a visitor can do
 
@@ -48,13 +114,15 @@ The shared Droplet has one vCPU and 2 GB RAM. A spot check found 1,170 MiB avail
 
 **Proceed when** all supported examples pass within limits, faulty versions fail, and overload returns a clear busy response. If the worker cannot fit, keep the site in recorded mode and evaluate a separate CPU worker.
 
-### 2. Publishable examples and isolated verification
+### 2. Hugo site and isolated verification
 
-- Add the homepage, recorded walkthroughs and independent service switches. Replace the local development HTTP server for public use. Keep the verifier unreachable from the internet.
+- Scaffold the Hugo site and custom theme. Review the four walkthroughs as static pages before connecting live controls. Each page should let a first-time visitor predict an outcome, see the result and name one limit of the proof.
+- Check the generated navigation, per-page sharing metadata, security contact file and mobile and keyboard flows. Compare every displayed amount, rule and recorded verdict against the pinned examples. Show the formal statement and source on demand.
+- Add independent service switches. Replace the local development HTTP server for public use. Keep the verifier unreachable from the internet.
 - Retain fixed imports, declarations, tactics and input limits. Accept no uploaded projects, arbitrary source files, shell commands or client-selected model URLs. Limit requests per session and IP. Keep raw errors and server paths out of responses.
 - Test cross-session access, stale approvals, queue saturation, aborted jobs and worker termination. Review the [upstream research warnings](../README.md#security-considerations) before enabling public input.
 
-**Proceed when** the site works with both services disabled, independent sessions cannot read or alter each other's work, and failed jobs leave no processes or files behind.
+**Proceed when** a clean Hugo build serves all four walkthroughs without the API, the explanations remain readable without JavaScript, independent sessions cannot read or alter each other's work, and failed jobs leave no processes or files behind.
 
 ### 3. Pilot RunPod inference
 
@@ -72,4 +140,4 @@ Launch recorded examples first, then enable each live service independently afte
 
 ## Scope of the next review
 
-Once the direction is approved, start with the off-host Linux benchmark and report the measured limits before choosing production settings. Leave DNS, live server changes, paid requests and public launch for separate approval.
+Review the proposed Hugo structure and visitor guide first. Once approved, the static Hugo prototype and off-host Linux benchmark can proceed independently. Review the rendered pages and measured limits before connecting live services. Leave DNS, live server changes, paid requests and public launch for separate approval.
