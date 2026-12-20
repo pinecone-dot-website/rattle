@@ -111,6 +111,10 @@ input[type=range] { margin:0; width:100%; cursor:pointer; accent-color:var(--blu
   .options button { flex:1 0 42% }
   .answer strong { font-size:19px }
 }
+@media(max-width:420px) {
+  .answer.two-step { grid-template-columns:1fr }
+  .answer.two-step div:last-child { text-align:left }
+}
 .lab [hidden] { display:none }
 .challenge { background:#f1f5ff; border:1px solid #d7e1fc; border-radius:6px; padding:14px; margin:16px 0 }
 .challenge strong { color:#2444ad; font-weight:600 }

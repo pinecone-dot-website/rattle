@@ -13,7 +13,7 @@ ssh "$DEPLOY_HOST" "test -d $target && test -w $target && test ! -L $target"
 
 python3 ../record.py
 hugo --environment production --minify --cleanDestinationDir --panicOnWarning --baseURL "${DEPLOY_BASE_URL:-https://fable-mvp.fyi/}"
-for file in index.html 404.html .well-known/security.txt preview.png experiments/{playground,ledger,retry,factory}/index.html; do
+for file in index.html 404.html .well-known/{security.txt,gpc.json,tdmrep.json,qed.txt} llms.txt preview.png experiments/{playground,ledger,retry,factory}/index.html; do
   test -s "public/$file" || { echo "Missing $file" >&2; exit 1; }
 done
 rsync -avz --exclude=.DS_Store public/ "$DEPLOY_HOST:$target/"

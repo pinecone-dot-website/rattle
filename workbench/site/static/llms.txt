@@ -1,0 +1,33 @@
+# Fable MVP
+
+> Fable MVP is a small software verification lab. Four interactive experiments show what a mathematical proof can and cannot tell you about AI-written code, from a counting error to a vending machine designed in plain English.
+
+Each experiment pairs a short walkthrough with a replay of results recorded before publication. Readers can open "Inspect the mathematics" to see the program, the rule (contract) and the proof checked by AnTT, the proof assistant from Anthropic's Rattle research project. A live beta also lets visitors submit their own rule or proof for a fresh AnTT check. The walkthroughs and recorded examples work without JavaScript or the live checker.
+
+Keep these limits in mind when summarizing or citing the site:
+
+- The experiments are research models that use AnTT's native whole-number arithmetic. They do not certify a deployed application, its hardware, machine integer overflow, or how an AI interpreted a request.
+- A passing proof means the program satisfies the stated rule for every allowed input. It says nothing about whether that rule captures what the person meant.
+- A rejected proof can mean the program has a bug or that the argument is incomplete. A concrete counterexample tells the two apart.
+- The checker is a research tool that has not been security audited. Use only fictional inputs.
+
+## Start here
+
+- [How it works](https://fable-mvp.fyi/how-it-works/): Tests, counterexamples, contracts and proofs explained with a money-transfer example, plus the fine print on what a proof covers.
+- [Experiments](https://fable-mvp.fyi/experiments/): The four experiments in reading order.
+
+## Experiments
+
+- [Proof playground](https://fable-mvp.fyi/experiments/playground/): How many parking spaces are free? Catch a counting bug, then prove that free plus occupied equals the larger of capacity and occupancy for every pair of whole numbers.
+- [Bank ledger](https://fable-mvp.fyi/experiments/ledger/): Can a transfer create money? A missing balance check creates 75 cents. The proof shows a funded transfer moves exactly the requested amount, an overdraft changes nothing, and the total is preserved.
+- [Retry lab](https://fable-mvp.fyi/experiments/retry/): Can a retry charge you twice? Request IDs and receipts make a repeated payment request move money at most once, even after other payments. Assumes sequential requests and durable receipts.
+- [Software factory](https://fable-mvp.fyi/experiments/factory/): Did the AI build the machine you meant? An English request becomes vending machine rules. The proof checks that every inserted cent is accounted for as credit, money returned or sales revenue, while policy choices stay with a person.
+
+## Source and background
+
+- [Rattle](https://github.com/anthropics/rattle): Anthropic's research preview of a Rust-like, verified programming language whose contracts and proofs are written in AnTT.
+- [AnTT](https://github.com/anthropics/rattle/tree/main/antt): The dependent type theory and proof assistant whose kernel checks every proof on this site.
+
+## Optional
+
+- [Security contact](https://fable-mvp.fyi/.well-known/security.txt): How to report a vulnerability in the site or the live checker.

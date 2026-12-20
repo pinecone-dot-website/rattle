@@ -65,6 +65,8 @@ table { border-collapse:collapse; width:100%; margin:1.5em 0; font-size:.9em; fo
 td, th { text-align:left; padding:.6em .4em; border-bottom:1px solid var(--line) }
 th { background:#edf1fc; font-weight:500 }
 footer { border-top:1px solid var(--line); padding:28px 0 38px; color:var(--dim); font-size:14px; gap:12px }
+footer p a { text-decoration:underline; text-underline-offset:3px }
+footer a:hover { color:var(--blue) }
 .divider { color:#959ead; margin:0 6px }
 @media(max-width:1050px) {
   .catalog { grid-template-columns:1fr 1fr }
