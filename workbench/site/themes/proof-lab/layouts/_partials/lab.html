@@ -9,6 +9,16 @@
     </div>
     {{ partial (printf "labs/%s.html" $id) . }}
     <p id="note" role="status" aria-atomic="true"></p>
+    {{ if in (slice "retry" "factory") $id }}
+      <div class="challenge" id="prediction" hidden>
+        <strong>Predict the next step</strong>
+        <p id="question"></p>
+        <div class="options" role="group" aria-labelledby="question">
+          <button type="button"></button>
+          <button type="button"></button>
+        </div>
+      </div>
+    {{ end }}
   </section>
   {{ if in (slice "staging" "live") hugo.Environment }}{{ partial "labs/live.html" $id }}{{ end }}
   <details class="proofs">
@@ -36,6 +46,11 @@
 {{ $base := resources.Get "labs/common.js" }}
 {{ $lab := resources.Get (printf "labs/%s.js" $id) }}
 {{ $parts := slice $base $lab }}
-{{ if in (slice "staging" "live") hugo.Environment }}{{ $parts = $parts | append (resources.Get "labs/live.js") }}{{ end }}
+{{ if in (slice "staging" "live") hugo.Environment }}
+  {{ if in (slice "playground" "ledger") $id }}
+    {{ $parts = $parts | append (resources.Get "labs/challenge.js") }}
+  {{ end }}
+  {{ $parts = $parts | append (resources.Get "labs/live.js") }}
+{{ end }}
 {{ $script := $parts | resources.Concat (printf "%s.js" $id) | minify | fingerprint }}
 <script defer src="{{ $script.RelPermalink }}"></script>

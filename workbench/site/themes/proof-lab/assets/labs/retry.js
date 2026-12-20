@@ -22,6 +22,8 @@ const stories = {
   ]
 };
 
+const balances = ["duplicate", "fresh"].map(key => money(data.cases[key].checked.at(-1)[0]));
+
 replay((key, history, step) => {
   const next = history.requests[step];
   const request = history.requests[step - 1];
@@ -43,4 +45,15 @@ replay((key, history, step) => {
   if (!next) return;
   const verb = step && next.id === 1 && key !== "conflict" ? "Retry " : "Send ";
   return verb + money(next.cents) + " · ID " + next.id;
+}, {
+  duplicate: {
+    prompt: "After the retry, how much will Ines have at the verified bank?",
+    choices: balances,
+    answer: balances[0]
+  },
+  fresh: {
+    prompt: "With a new payment ID, how much will Ines have at the verified bank?",
+    choices: balances,
+    answer: balances[1]
+  }
 });

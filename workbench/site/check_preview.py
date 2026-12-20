@@ -25,30 +25,70 @@ def check(page, expected="Verified by AnTT"):
         expect(page.locator("#download")).to_be_hidden()
 
 
-def real(page):
-    visit(page, "playground")
+def try_goal(page):
+    rule, proof = (page.input_value(key) for key in ("#implementation", "#proof"))
+    page.get_by_role("button", name="Use ?goal").click()
+    expect(page.locator("#proof")).to_have_value("?goal")
+    expect(page.locator("#implementation")).to_have_value(rule)
+    expect(page.locator("#verdict")).to_be_empty()
+    expect(page.locator("#download")).to_be_hidden()
+    check(page, "Proof unfinished")
+    expect(page.locator("#verdict")).to_contain_text("Restore proof")
+    page.get_by_role("button", name="Restore proof").click()
+    expect(page.locator("#proof")).to_have_value(proof)
+    expect(page.locator("#implementation")).to_have_value(rule)
+    expect(page.locator("#verdict")).to_be_empty()
+
+
+def challenge(page, lab):
+    visit(page, lab)
+    reference = page.input_value("#implementation")
     page.click("#broken")
+    faulty = page.input_value("#implementation")
     check(page, "rejected")
+    evidence = page.locator("#counterexample")
+    expect(evidence).to_be_visible()
+    if lab == "playground":
+        expect(page.locator("#actual")).to_have_text("11 free spaces")
+        expect(page.locator("#expected")).to_have_text("5 free spaces")
+        expect(evidence).to_contain_text("11 + 3 = 14")
+    else:
+        expect(page.locator("#actual")).to_contain_text("$151.25")
+        expect(page.locator("#expected")).to_contain_text("$150.50")
+        expect(evidence).to_contain_text("$0.75")
     page.click("#example")
-    page.fill("#proof", "?goal")
-    check(page, "unfinished")
-    page.fill("#proof", "omega")
+    expect(evidence).to_be_hidden()
+    try_goal(page)
+    expect(evidence).to_be_hidden()
+    for step in range(1, 4):
+        page.press("#advance", "Enter")
+        expect(page.locator("#stage")).to_contain_text(f"{step} of 3")
+        expect(page.locator("#implementation")).to_have_value(reference if step == 1 else faulty)
+        assert page.is_visible("#verify") == (step == 3)
+    expect(evidence).to_be_visible()
+    page.click("#hint summary")
+    expect(page.locator("#hint p")).to_be_visible()
+    page.fill("#implementation", reference)
+    expect(page.locator("#stage")).to_contain_text("3 of 3")
     check(page)
+    expect(page.locator("#stage")).to_have_text("Challenge complete")
+    expect(evidence).to_be_hidden()
+
+
+def real(page):
+    challenge(page, "playground")
     with page.expect_download(timeout=43000) as event:
         page.click("#download")
     with zipfile.ZipFile(event.value.path()) as archive:
         job = json.loads(archive.read("example/request.json"))
         assert job["implementation"] == page.input_value("#implementation")
         assert job["proof"] == "omega"
-    page.fill("#proof", "refl")
+    page.fill("#implementation", "capacity")
+    expect(page.locator("#stage")).to_contain_text("3 of 3")
     expect(page.locator("#download")).to_be_hidden()
     expect(page.locator("#verdict")).to_be_empty()
     print("PASS fresh check, open, rejection, download, edit", flush=True)
-    visit(page, "ledger")
-    page.click("#broken")
-    check(page, "rejected")
-    page.click("#example")
-    check(page)
+    challenge(page, "ledger")
     print("PASS ledger", flush=True)
     visit(page, "retry")
     page.click("#repeat")
@@ -72,6 +112,15 @@ def real(page):
 
 def fallback(page):
     page.route("**/api/session", lambda r: r.fulfill(json={"token": "test-only"}))
+    page.route("**/api/check", lambda r: r.fulfill(body='{"status":"rejected"}\n'))
+    visit(page, "playground")
+    page.fill("#proof", "refl")
+    check(page, "rejected")
+    expect(page.locator("#counterexample")).to_be_hidden()
+    page.fill("#implementation", "capacity + 1")
+    check(page, "rejected")
+    expect(page.locator("#counterexample")).to_be_hidden()
+    page.unroute("**/api/check")
     page.route("**/api/check", lambda r: r.fulfill(status=503, json={"status": "busy"}))
     visit(page, "playground")
     check(page, "busy")
@@ -89,6 +138,21 @@ def recordings(page):
         for lab in ("playground", "ledger", "retry", "factory"):
             visit(page, lab)
             check(page, "unavailable")
+            if lab in ("playground", "ledger"):
+                page.fill("#proof", "refl")
+                page.click("#goal")
+                for _ in range(3):
+                    page.click("#advance")
+                page.click("#hint summary")
+                assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+                check(page, "unavailable")
+                expect(page.locator("#stage")).to_contain_text("3 of 3")
+                page.click("#advance")
+                expect(page.locator("#counterexample")).to_be_hidden()
+                page.click("#leave")
+                expect(page.locator("#proof")).to_have_value("?goal")
+                page.click("#goal")
+                expect(page.locator("#proof")).to_have_value("refl")
             if lab == "playground":
                 page.press("#used", "Home")
                 expect(page.locator("#note")).to_contain_text("passes")

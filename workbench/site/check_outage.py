@@ -19,10 +19,11 @@ def exercise():
         page.on("pageerror", lambda e: errors.append(str(e)))
         page.on("response", lambda r: statuses.append(r.status) if "/api/" in r.url else None)
         check_preview.recordings(page)
-        assert statuses == [503] * 12, statuses
+        # One submission per editor plus two guided repairs at each width.
+        assert statuses == [503] * 18, statuses
         assert not errors, errors
         browser.close()
-        print("PASS 12 unavailable responses from the local relay")
+        print("PASS 18 unavailable responses from the local relay")
 
 
 async def main(environment):

@@ -37,4 +37,16 @@ replay((key, steps, step) => {
   }
   explain(note);
   return next && labels[next.event];
+}, {
+  short: underpayment("short"),
+  refund: underpayment("refund")
 });
+
+function underpayment(key) {
+  const choices = ["Keep the credit", "Return the coin"];
+  return {
+    prompt: "You press Buy water with only 25¢. What will the machine do?",
+    choices,
+    answer: choices[data.cases[key].at(-1).returned ? 1 : 0]
+  };
+}

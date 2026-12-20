@@ -111,3 +111,10 @@ input[type=range] { margin:0; width:100%; cursor:pointer; accent-color:var(--blu
   .options button { flex:1 0 42% }
   .answer strong { font-size:19px }
 }
+.lab [hidden] { display:none }
+.challenge { background:#f1f5ff; border:1px solid #d7e1fc; border-radius:6px; padding:14px; margin:16px 0 }
+.challenge strong { color:#2444ad; font-weight:600 }
+.challenge p { margin:4px 0 0; font-size:15px }
+.challenge .options { margin-top:12px }
+.challenge .options button { flex:0 1 auto; color:var(--blue) }
+#prediction { margin-bottom:0 }

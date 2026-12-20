@@ -52,6 +52,20 @@ def check(page, base, screenshots=None):
         assert page.inner_text("#next") == "Start over"
         fits()
 
+    def predict(case, choice, correct):
+        page.select_option("#scenario", case)
+        assert page.is_hidden("#prediction")
+        page.click("#next")
+        fits()
+        page.locator("#prediction").get_by_role("button", name=choice, exact=True).click()
+        assert page.is_hidden("#prediction")
+        assert page.inner_text("#note").startswith("Correct." if correct else "The answer is")
+        assert page.inner_text("#next") == "Start over"
+        page.click("#previous")
+        assert page.is_visible("#prediction")
+        assert "Correct." not in page.inner_text("#note")
+        fits()
+
     visit("retry")
     assert "retry_same" in page.text_content(".proofs")
     page.focus("#next")
@@ -73,6 +87,8 @@ def check(page, base, screenshots=None):
     assert page.locator(".ines").all_text_contents() == ["$70.00"] * 2
     page.click("#next")
     assert page.is_disabled("#previous")
+    predict("duplicate", "$70.00", False)
+    predict("fresh", "$70.00", True)
 
     visit("ledger")
     assert "$0.75" in page.inner_text("#note")
@@ -103,6 +119,8 @@ def check(page, base, screenshots=None):
         assert page.inner_text("#credit") == credit and page.inner_text("#returned") == returned
     assert page.inner_text("#tea-count") == "Sold out"
     capture("factory")
+    predict("short", "Keep the credit", True)
+    predict("refund", "Keep the credit", False)
 
 
 def check_static(browser, base, live=False):

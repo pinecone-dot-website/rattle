@@ -16,6 +16,14 @@ The [walkthrough comments](data/annotations.yaml) are added by the [source parti
 
 Run `uv run --with playwright python check.py` after building. It uses Chrome to exercise the controls and test phone and desktop widths. It removes only the added comment spans from a copy of each listing and checks the remaining text against the recorded source. Screenshots go in the ignored `screenshots/` folder. To repeat the checks against the published beta, append `--live https://fable-mvp.fyi` to the command. This test requires no verification jobs.
 
+## Guided challenges
+
+The live and staging editors offer **Start challenge**. Steps 1 and 2 use recorded inputs. Step 3 shows what went wrong with the faulty rule and lets the visitor edit it with the supplied proof. Only a fresh verification completes the challenge. **Back to my draft** restores the original fields, including any proof hidden behind `?goal`.
+
+In the regular editor, choose **Try the faulty rule** and **Check with AnTT**. A rejection shows the recorded counterexample only when the rule matches the faulty expression, allowing spacing differences. Other rejected expressions get a general explanation. The browser never executes submitted code.
+
+In all builds, advance one step in the retry lab’s same-ID or fresh-ID scenario, or in either vending underpayment scenario. Choose an answer to reveal the outcome, or use the regular next action to skip the question. `check.py` covers these predictions. `check_preview.py` tests both repairs and checks that unrelated rejections get no recorded counterexample. `check_outage.py` covers both challenge editors and all four regular editors while the checker is unavailable.
+
 ## Preview and edit
 
 Run these commands from `workbench/site/` with Hugo Extended (tested with 0.172.4).

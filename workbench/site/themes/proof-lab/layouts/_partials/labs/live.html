@@ -9,6 +9,25 @@
   <form id="editor" autocomplete="off">
     <fieldset id="inputs">
       {{ if or (eq . "ledger") (eq . "playground") }}
+        <div class="challenge" id="guide" tabindex="-1" role="group" aria-labelledby="stage">
+          <div aria-live="polite" aria-atomic="true">
+            <strong id="stage"></strong>
+            <p id="instruction"></p>
+          </div>
+          <div id="case-slot"></div>
+          <details id="hint" hidden>
+            <summary>Show a hint</summary>
+            {{ if eq . "ledger" }}
+              <p><code>cond</code> takes a test, an approval and a decline. Put <code>cond (leb amount sender)</code> before the current rule to test whether the amount fits. Add <code>(sender, receiver, false)</code> after it to decline without moving money.</p>
+            {{ else }}
+              <p>Each arriving car takes away a free space. Change the operator between <code>capacity</code> and <code>used</code>. Subtraction stops at zero.</p>
+            {{ end }}
+          </details>
+          <div class="options">
+            <button type="button" class="primary" id="advance">Start challenge</button>
+            <button type="button" id="leave" hidden>Back to my draft</button>
+          </div>
+        </div>
         {{ if eq . "ledger" }}
           <p>Approve a transfer only when the sender can pay. Keep the combined balance unchanged.</p>
           <label>Transfer rule <small>Use sender, receiver, amount, cond and leb.</small>
@@ -20,10 +39,15 @@
             <input id="implementation" maxlength="256" spellcheck="false" required>
           </label>
         {{ end }}
-        <label>Proof <small>Try ?goal to leave the proof open.</small>
-          <input id="proof" maxlength="256" required spellcheck="false">
-        </label>
-        <div class="options">
+        <div class="proof-field" id="proof-field">
+          <label for="proof">Proof</label>
+          <div class="proof-row">
+            <input id="proof" maxlength="256" required spellcheck="false" autocapitalize="off" aria-describedby="proof-hint">
+            <button type="button" id="goal" aria-controls="proof">Use ?goal</button>
+          </div>
+          <small id="proof-hint" aria-live="polite"></small>
+        </div>
+        <div class="options" id="examples">
           <button type="button" id="example">Restore example</button>
           <button type="button" id="broken">Try the faulty rule</button>
         </div>
@@ -68,6 +92,17 @@
     </div>
   </form>
   <p id="verdict" role="status" aria-atomic="true"></p>
+  {{ if in (slice "playground" "ledger") . }}
+    <div id="counterexample" hidden>
+      <strong id="case-title">Recorded counterexample</strong>
+      <p id="case-input"></p>
+      <dl>
+        <div><dt>Rule returned</dt><dd id="actual"></dd></div>
+        <div><dt>Expected</dt><dd id="expected"></dd></div>
+      </dl>
+      <p id="promise"></p>
+    </div>
+  {{ end }}
   <div id="trace"></div>
   <small>Checks stay in server memory for up to 15 minutes of inactivity. Reloading ends your access. If the checker is busy, the recorded example above still works.</small>
 </section>

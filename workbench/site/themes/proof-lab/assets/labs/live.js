@@ -1,11 +1,11 @@
 
-// Only included in the private staging build. The recorded lab works independently.
+// Shared by the staging and live builds. The recorded lab works independently.
 ;(() => {
   const panel = get("live");
   const kind = panel.dataset.kind;
   const form = get("editor");
   const trace = get("trace");
-  let token, verifiedId, controller, readJob;
+  let token, verifiedId, controller, readJob, guide;
 
   function status(text, state = "") {
     get("verdict").dataset.state = state;
@@ -16,6 +16,7 @@
     get("download").hidden = true;
     trace.replaceChildren();
     status("");
+    guide?.clear();
   }
   form.oninput = reset;
 
@@ -83,15 +84,46 @@
     readJob = () => ({op:"vending", short:get("short").value, events});
   } else {
     const task = kind === "ledger" ? "ledger" : "capacity";
-    function example(index) {
-      const lines = document.querySelectorAll(".model pre code")[index].textContent.split("\n");
+    const proof = get("proof");
+    const goal = get("goal");
+    let savedProof;
+    function updateGoal() {
+      const open = proof.value.trim() === "?goal";
+      const label = open ? "Restore proof" : "Use ?goal";
+      if (goal.textContent === label && get("proof-hint").textContent) return;
+      goal.textContent = label;
+      show("proof-hint", open
+        ? "?goal marks a missing proof. Select “Check with AnTT” to see “Proof unfinished”."
+        : "“Use ?goal” replaces the proof with a placeholder. Then select “Check with AnTT” to see what happens.");
+    }
+    goal.onclick = () => {
+      if (proof.value.trim() === "?goal") {
+        proof.value = savedProof;
+      } else {
+        savedProof = proof.value;
+        proof.value = "?goal";
+      }
+      updateGoal();
+      reset();
+    };
+    proof.oninput = updateGoal;
+    const examples = Array.from(document.querySelectorAll(".model pre code"), block => {
+      const lines = block.textContent.split("\n");
       const rhs = name => lines.find(line => line.startsWith(name + " ") && line.includes(" = ")).split(" = ")[1];
-      get("implementation").value = rhs(task === "ledger" ? "transfer" : "remaining");
-      get("proof").value = rhs("correct");
+      return {implementation:rhs(task === "ledger" ? "transfer" : "remaining"), proof:rhs("correct")};
+    });
+    function load(example) {
+      get("implementation").value = example.implementation;
+      savedProof = example.savedProof ?? example.proof;
+      proof.value = example.proof;
+      updateGoal();
       reset();
     }
-    get("example").onclick = () => example(0);
-    get("broken").onclick = () => example(1);
+    get("example").onclick = () => load(examples[0]);
+    get("broken").onclick = () => load(examples[1]);
+    guide = ruleChallenge(kind, examples, load, () => ({
+      implementation:get("implementation").value, proof:proof.value, savedProof
+    }));
     readJob = () => ({op:"check", task, implementation:get("implementation").value.trim(),
       proof:get("proof").value.trim()});
   }
@@ -100,8 +132,8 @@
   const messages = {
     busy:"The checker is busy. Try again in a few seconds.",
     invalid:"Check the fields. Use the example as a guide to allowed expressions and values.",
-    open:"Proof unfinished. Replace the hole with a proof and check again.",
-    rejected:"AnTT rejected this rule or proof. Compare it with the reference under Inspect the mathematics.",
+    open:"Proof unfinished. Replace the placeholder with a proof and check again.",
+    rejected:"AnTT rejected this rule or proof. A failed proof alone doesn’t show the rule is wrong. Compare your work with the reference under Inspect the mathematics.",
     expired:"The session ended. Run a fresh check to download this example.",
     missing:"This check has expired. Run it again before downloading.",
     rate_limited:"Too many requests. Wait a minute and try again.",
@@ -161,7 +193,8 @@
       line("Stock left · Water " + s.stocks[0] + " · Tea " + s.stocks[1]);
     }
     verifiedId = row.id;
-    status("Verified by AnTT · " + row.checked + " declarations · " + (row.elapsed_ms/1000).toFixed(1) + " s", "verified");
+    const complete = guide?.verified() ? "Challenge complete. " : "";
+    status(complete + "Verified by AnTT · " + row.checked + " declarations · " + (row.elapsed_ms/1000).toFixed(1) + " s", "verified");
   }
 
   async function run(download) {
@@ -196,7 +229,13 @@
     } catch (err) {
       const code = signal.aborted ? signal.reason : err.message;
       if (code === "expired" || code === "missing" || !download) reset();
-      status(code === "cancel" ? "Stopped." : Object.hasOwn(messages, code) ? messages[code] : messages.failed, "error");
+      if (!download && code === "rejected" && guide?.rejected()) {
+        status("AnTT rejected this rule or proof. The recorded counterexample shows where this rule fails.", "error");
+      } else if (code === "open" && get("proof")?.value.trim() === "?goal") {
+        status("Proof unfinished. To put the proof back, select “Restore proof” and then “Check with AnTT”.", "open");
+      } else {
+        status(code === "cancel" ? "Stopped." : Object.hasOwn(messages, code) ? messages[code] : messages.failed, "error");
+      }
     } finally {
       clearTimeout(timer);
       controller = null;
