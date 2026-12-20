@@ -22,16 +22,16 @@ fn main() -> u8
 
 An assertion says what you own, and `P ∗ Q` owns both, separately. The entailment `P ⊢ Q` trades `P` for `Q`, and may forget part of it. `itself` proves `P ⊢ P`, `a ⨾ b` chains two entailments, and `mono a b` applies one to each side of a `∗`.
 
-| Assertion | What it owns |
-|---|---|
-| `room c p` | A place at `p` for the MIR type `c`, which needn't hold a value |
-| `points c q p v` | The share `q` of such a place, which holds `v`. Any share can read, and only `whole` can write. |
-| `raw_bytes p n` | `n` bytes at `p` |
-| `own T m v` | All that the value `v` of the source type `T` owns. Clauses see its model `m`, decoded. |
-| `place T m p` | A place at `p` that holds such a value, and all that the value owns |
-| `shared T κ m p` | What a `&'κ T` to `p` has. It can be copied. |
-| `alive τ` | A token, which keeps the lifetime `τ.lifetime` from ending |
-| `observed λ π. P` | A fact about the last values `π` of `&mut`s. A plain clause is one. |
+| Assertion         | What it owns                                                                                    |
+| ----------------- | ----------------------------------------------------------------------------------------------- |
+| `room c p`        | A place at `p` for the MIR type `c`, which needn't hold a value                                 |
+| `points c q p v`  | The share `q` of such a place, which holds `v`. Any share can read, and only `whole` can write. |
+| `raw_bytes p n`   | `n` bytes at `p`                                                                                |
+| `own T m v`       | All that the value `v` of the source type `T` owns. Clauses see its model `m`, decoded.         |
+| `place T m p`     | A place at `p` that holds such a value, and all that the value owns                             |
+| `shared T κ m p`  | What a `&'κ T` to `p` has. It can be copied.                                                    |
+| `alive τ`         | A token, which keeps the lifetime `τ.lifetime` from ending                                      |
+| `observed λ π. P` | A fact about the last values `π` of `&mut`s. A plain clause is one.                             |
 
 A [formula](../logic/ownership/src/Formula.antt) is an assertion as data, so that a contract or an invariant can store it. A starred clause is one, as in `requires* { specs.bytes_at target (specs.size_of T-name) }`. `mean` turns a formula into an assertion, and its `⋆` into `∗`. [`core` has those for raw memory](../library/core/specs/Unsafe/Memory.antt).
 
@@ -76,30 +76,30 @@ A script holds assertions by name. It starts with `"pre"`, the precondition. It 
 
 Each step proves the next [statement](../logic/semantics/language/src/Syntax.antt). Its `refl` has AnTT compute the operands from what is known of the locals. As you write, `bazel run //PACKAGE:NAME.dev -- --only PREFIX` rechecks just the functions so named, and those that they use.
 
-| Source | MIR | Step |
-|---|---|---|
-| `let mut byte` | `with_storage`, since its address is taken | `reserving` gives `"byte"`, a `room`, and `"storage"`, the right to free it. |
-| `= 0` | `store` | `storing` turns that `room` into `points`. |
-| `&raw mut byte` | `address_of` | `addressing` needs to know that the place is aligned, and so on. `learn` got that from the `room`. |
-| `addr`, `with_addr` | `assign` | `assigning` computes each. The second gives `start` again. |
-| `store` | `store` | `storing` needs a `room`, so `points_room` forgets the 0. |
-| `load` | `load` | `loading` reads the 7 from `"byte"`. |
-| The end of `byte`'s scope | The end of `with_storage` | `releasing` gives up `"byte"` and `"storage"`. |
-| The result | `return` | `returning` finds the value. Then `leaving` proves the postcondition from the names that it lists, and here `λ _. refl` shows that 7 is 7. |
+| Source                    | MIR                                        | Step                                                                                                                                       |
+| ------------------------- | ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `let mut byte`            | `with_storage`, since its address is taken | `reserving` gives `"byte"`, a `room`, and `"storage"`, the right to free it.                                                               |
+| `= 0`                     | `store`                                    | `storing` turns that `room` into `points`.                                                                                                 |
+| `&raw mut byte`           | `address_of`                               | `addressing` needs to know that the place is aligned, and so on. `learn` got that from the `room`.                                         |
+| `addr`, `with_addr`       | `assign`                                   | `assigning` computes each. The second gives `start` again.                                                                                 |
+| `store`                   | `store`                                    | `storing` needs a `room`, so `points_room` forgets the 0.                                                                                  |
+| `load`                    | `load`                                     | `loading` reads the 7 from `"byte"`.                                                                                                       |
+| The end of `byte`'s scope | The end of `with_storage`                  | `releasing` gives up `"byte"` and `"storage"`.                                                                                             |
+| The result                | `return`                                   | `returning` finds the value. Then `leaving` proves the postcondition from the names that it lists, and here `λ _. refl` shows that 7 is 7. |
 
 MIR copies values to temporaries, and `past_copies` runs up to 16 copies that come next. Constants count, such as the `unit` that a call of `store` gives. Sequences, blocks and exits need no step. These are the other common ones:
 
-| For | Step |
-|---|---|
-| An operator that may be undefined | `computing`, with a proof that it isn't, such as `usize_result`, `usize_difference` or `in_range_if` |
-| `&mut *p`, where you don't own the place | `addressing_part`, with a proof that `p` isn't null |
-| `cond` | `branching`, or `deciding` if you know the condition. `branching` takes the true path's script, and the rest of the block is the false path's. |
-| `switch` | `taking_each_arm`, or `switching` if you know the number |
-| Proving what follows a branch once | `joining` with an `Invariant`, and `arriving` on each path |
-| `loop` | `looping` with an `Invariant`, and `repeating` at the end of a turn |
-| `call` | `calling_at`, below, or `invoking`, which needs no `CanCall` |
-| An allocator's operations | `performing` and then `receiving` to map pages, `on_word` for `operations::atomic_*`, `finding_static`, `finding_thread_local` and `copying_bytes` |
-| Changing what you hold | `have [ ins ] [ outs ]` with an entailment, `update` with a ghost step, or `obtain` to open an `exists` |
+| For                                      | Step                                                                                                                                               |
+| ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| An operator that may be undefined        | `computing`, with a proof that it isn't, such as `usize_result`, `usize_difference` or `in_range_if`                                               |
+| `&mut *p`, where you don't own the place | `addressing_part`, with a proof that `p` isn't null                                                                                                |
+| `cond`                                   | `branching`, or `deciding` if you know the condition. `branching` takes the true path's script, and the rest of the block is the false path's.     |
+| `switch`                                 | `taking_each_arm`, or `switching` if you know the number                                                                                           |
+| Proving what follows a branch once       | `joining` with an `Invariant`, and `arriving` on each path                                                                                         |
+| `loop`                                   | `looping` with an `Invariant`, and `repeating` at the end of a turn                                                                                |
+| `call`                                   | `calling_at`, below, or `invoking`, which needs no `CanCall`                                                                                       |
+| An allocator's operations                | `performing` and then `receiving` to map pages, `on_word` for `operations::atomic_*`, `finding_static`, `finding_thread_local` and `copying_bytes` |
+| Changing what you hold                   | `have [ ins ] [ outs ]` with an entailment, `update` with a ghost step, or `obtain` to open an `exists`                                            |
 
 An `Invariant` names the locals that change by their numbers in the MIR. [This one](../tests/programs/by_hand/scan) is for a scan by `*start.add(index)`, where `index` is local 4. Its `size` has to shrink even in partial code, unless you use [`looping_freely`](../tests/programs/queue/tasks/proofs/Work.antt).
 
@@ -193,10 +193,10 @@ In order, `by_contract` takes:
 
 In a function with no mark, `uses` may list a callee under `calls_partially`. Then `the_callee`, `the_row` and `drops_atomic` fail with "expected `none ≡ some ..`". Use `the_partial`, or `called_partially` as [this proof](../tests/programs/queue/tasks/proofs/Shim.antt) does. There is no such step yet for rows or for `ScalarDrops`, so mark the function `#[total]` if you can.
 
-| The callee's bounds | Callee | One with `spec rows` | Contract | Lifetime | May call |
-|---|---|---|---|---|---|
-| None, or met for ever, as by `u8` | `the_callee` | `the_row` | `callee_contract` | `⊑_static` | `calls_down` |
-| Met by the caller's own, in `met` | `bounded_callee` | `bounded_row` | `with_bound` | From `lasts` | `calls_bounded` |
+| The callee's bounds               | Callee           | One with `spec rows` | Contract          | Lifetime     | May call        |
+| --------------------------------- | ---------------- | -------------------- | ----------------- | ------------ | --------------- |
+| None, or met for ever, as by `u8` | `the_callee`     | `the_row`            | `callee_contract` | `⊑_static`   | `calls_down`    |
+| Met by the caller's own, in `met` | `bounded_callee` | `bounded_row`        | `with_bound`      | From `lasts` | `calls_bounded` |
 
 - A type argument such as `u8` is `unsigned_source u8`, and `for_ever` meets the bound that it lasts. For a `T` behind a `&'a`, that is `live_throughout G B g.T-lives T met.0 met.1.0`.
 - A row names its own lifetime.
@@ -379,11 +379,11 @@ definition self = record {
 }
 ```
 
-| Field | What it says |
-|---|---|
-| `owned model value` | What the owner of that MIR value holds. Here the value is a struct of one pointer, and `fsome` is "for some". |
-| `lent κ model p` | What a `&'κ` to one at `p` holds. It has to fix all that a clause sees. `ffalse` serves if nothing reads through a `&`. Otherwise `look_at` opens it, given a sharing law such as [`Vec`'s](../tests/programs/vec/vec/proofs/Laws.antt). |
-| `pinned` | What a pinned place may hold instead, or `none`. Any type can be pinned just as it is owned. |
+| Field               | What it says                                                                                                                                                                                                                             |
+| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `owned model value` | What the owner of that MIR value holds. Here the value is a struct of one pointer, and `fsome` is "for some".                                                                                                                            |
+| `lent κ model p`    | What a `&'κ` to one at `p` holds. It has to fix all that a clause sees. `ffalse` serves if nothing reads through a `&`. Otherwise `look_at` opens it, given a sharing law such as [`Vec`'s](../tests/programs/vec/vec/proofs/Laws.antt). |
+| `pinned`            | What a pinned place may hold instead, or `none`. Any type can be pinned just as it is owned.                                                                                                                                             |
 
 [A proof](../tests/programs/by_hand/held/proofs/Lib.antt) takes the definition from `uses`, and `owned_out` opens a value.
 
@@ -412,14 +412,14 @@ leaving [ "place", "value", "block" ] refl (
 
 Such a type may owe more proofs. If it is `Send` or `Sync`, that is [`Held-threads-by_hand`](../library/core/README.md#reading-a-contract), unless the compiler finds it. A `drop` gets its value from `unpinned`, and a derived one is proved by hand too, if a field needs dropping. These members are optional:
 
-| Member | What it says |
-|---|---|
-| `ghost agrees = { true };` | `decode` applies `T-decode` only to parts of its model, so a type may recur through this one. The goal is `NAME-agrees`. |
-| `ghost is_elastic = { true };` | A loan inside it can escape on just one branch. |
-| `ghost facts = { λ it. .. };` | [What holds of every value](../compiler/proving/statements/README.md#a-types-facts) |
-| `ghost keeps_invariants = { true };` | `definition` names [a type whose name keeps its invariant](../compiler/proving/statements/README.md#invariants). |
-| `ghost reads_ends = { true };` | `decode` [reads `π` itself](../compiler/proving/statements/README.md#hidden-parts). |
-| `ghost allows: { .. };` | With a type and no value, it is a ghost parameter of the type, as [`File`'s](../library/std/src/fs/file.rt) is. |
+| Member                               | What it says                                                                                                             |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------ |
+| `ghost agrees = { true };`           | `decode` applies `T-decode` only to parts of its model, so a type may recur through this one. The goal is `NAME-agrees`. |
+| `ghost is_elastic = { true };`       | A loan inside it can escape on just one branch.                                                                          |
+| `ghost facts = { λ it. .. };`        | [What holds of every value](../compiler/proving/statements/README.md#a-types-facts)                                      |
+| `ghost keeps_invariants = { true };` | `definition` names [a type whose name keeps its invariant](../compiler/proving/statements/README.md#invariants).         |
+| `ghost reads_ends = { true };`       | `decode` [reads `π` itself](../compiler/proving/statements/README.md#hidden-parts).                                      |
+| `ghost allows: { .. };`              | With a type and no value, it is a ghost parameter of the type, as [`File`'s](../library/std/src/fs/file.rt) is.          |
 
 ### An atomic
 
@@ -459,19 +459,19 @@ found ← obtain "found" itself
 
 ## Where the lemmas are
 
-| For | See |
-|---|---|
-| Each statement's step | [`RattleSep.Statements`](../logic/sep/src/Statements) |
-| Scripts and entailments | [`SepScript`](../logic/specs/src/Proofs/SepScript.antt) and [`SepAssertion`](../logic/specs/src/Proofs/SepAssertion.antt), in `RattleSpecs.Proofs` |
-| `implementing` and `leaving` | [`RattleContracts.Steps`](../logic/contracts/src/Steps.antt) |
-| `learn`, `obtain`, `choosing`, `give` and `for_each` | [`RattleSep.Obtaining`](../logic/sep/src/Obtaining.antt), and [`SepObtaining`](../logic/specs/src/Proofs/SepObtaining.antt) and [`SepQuantifiers`](../logic/specs/src/Proofs/SepQuantifiers.antt) in `RattleSpecs.Proofs` |
-| Splitting a place into bytes, fields or elements | [`RattleSep.Places`](../logic/sep/src/Places) |
-| What a scalar, a struct, a `&` or a `&mut` owns | [`RattleTypes.Builtin`](../logic/types/src/Builtin) |
-| Opening and splitting a slice's borrow | [`RattleTypes.Slice.References`](../logic/types/src/Slice/References.antt) |
-| Atomics | [`RattleContracts.AtomicSteps`](../logic/contracts/src/AtomicSteps.antt) for `on_word`, and [`Rattle.core.specs.Lemmas.Threads`](../library/core/specs/Lemmas/Threads) for types like `AtomicU32`, as in [this crate](../library/core/tests/threads/claim) |
-| Dropping an `Atomic` or an `UnsafeCell` of a scalar | [`Rattle.alloc.specs.Lemmas.ScalarDrops`](../library/alloc/specs/Lemmas/ScalarDrops.antt) |
-| Arguments, calls and results | [`Rattle.core.specs.Lemmas.Steps`](../library/core/specs/Lemmas/Steps) and [`Written`](../library/core/specs/Lemmas/Written). Where both have a lemma, such as `plain_result` or `asking_only`, `Written`'s takes the proof of a written clause, and the other takes `tt` if there is none. |
-| Raw memory, slices and allocators | [`Rattle.core.specs.Lemmas.Unsafe`](../library/core/specs/Lemmas/Unsafe) |
+| For                                                  | See                                                                                                                                                                                                                                                                                         |
+| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Each statement's step                                | [`RattleSep.Statements`](../logic/sep/src/Statements)                                                                                                                                                                                                                                       |
+| Scripts and entailments                              | [`SepScript`](../logic/specs/src/Proofs/SepScript.antt) and [`SepAssertion`](../logic/specs/src/Proofs/SepAssertion.antt), in `RattleSpecs.Proofs`                                                                                                                                          |
+| `implementing` and `leaving`                         | [`RattleContracts.Steps`](../logic/contracts/src/Steps.antt)                                                                                                                                                                                                                                |
+| `learn`, `obtain`, `choosing`, `give` and `for_each` | [`RattleSep.Obtaining`](../logic/sep/src/Obtaining.antt), and [`SepObtaining`](../logic/specs/src/Proofs/SepObtaining.antt) and [`SepQuantifiers`](../logic/specs/src/Proofs/SepQuantifiers.antt) in `RattleSpecs.Proofs`                                                                   |
+| Splitting a place into bytes, fields or elements     | [`RattleSep.Places`](../logic/sep/src/Places)                                                                                                                                                                                                                                               |
+| What a scalar, a struct, a `&` or a `&mut` owns      | [`RattleTypes.Builtin`](../logic/types/src/Builtin)                                                                                                                                                                                                                                         |
+| Opening and splitting a slice's borrow               | [`RattleTypes.Slice.References`](../logic/types/src/Slice/References.antt)                                                                                                                                                                                                                  |
+| Atomics                                              | [`RattleContracts.AtomicSteps`](../logic/contracts/src/AtomicSteps.antt) for `on_word`, and [`Rattle.core.specs.Lemmas.Threads`](../library/core/specs/Lemmas/Threads) for types like `AtomicU32`, as in [this crate](../library/core/tests/threads/claim)                                  |
+| Dropping an `Atomic` or an `UnsafeCell` of a scalar  | [`Rattle.alloc.specs.Lemmas.ScalarDrops`](../library/alloc/specs/Lemmas/ScalarDrops.antt)                                                                                                                                                                                                   |
+| Arguments, calls and results                         | [`Rattle.core.specs.Lemmas.Steps`](../library/core/specs/Lemmas/Steps) and [`Written`](../library/core/specs/Lemmas/Written). Where both have a lemma, such as `plain_result` or `asking_only`, `Written`'s takes the proof of a written clause, and the other takes `tt` if there is none. |
+| Raw memory, slices and allocators                    | [`Rattle.core.specs.Lemmas.Unsafe`](../library/core/specs/Lemmas/Unsafe)                                                                                                                                                                                                                    |
 
 Read [the proofs of a `Vec`](../tests/programs/vec/vec/proofs) next, for borrows, branches and loops, and [`bump`](../library/bump) for a static and an `impl Owns`. [This crate](../compiler/proving/proof-terms/tests/examples/resources/hands) proves single blocks by hand, and leaves the rest to the compiler.
 

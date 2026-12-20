@@ -15,11 +15,11 @@ We built Rattle to enable the development of high-performance, general-purpose p
 
 This repository contains several major artifacts:
 
-| Folder | Contents |
-|---|---|
-| [`rattle/`](rattle/README.md) | The Rattle language: its compiler, program logic, standard library and examples |
-| [`antt/`](antt/README.md) | AnTT, the dependent type theory and proof assistant in which contracts and proofs are written |
-| [`x86-model/`](x86-model/README.md) | A formal model of x86 processors and Linux processes, in both Lean and AnTT |
+| Folder                              | Contents                                                                                      |
+| ----------------------------------- | --------------------------------------------------------------------------------------------- |
+| [`rattle/`](rattle/README.md)       | The Rattle language: its compiler, program logic, standard library and examples               |
+| [`antt/`](antt/README.md)           | AnTT, the dependent type theory and proof assistant in which contracts and proofs are written |
+| [`x86-model/`](x86-model/README.md) | A formal model of x86 processors and Linux processes, in both Lean and AnTT                   |
 
 ## Overview
 
@@ -35,7 +35,7 @@ pub fn at(&self, index: usize) -> &T
 }
 ```
 
-Rattle has fully defined formal semantics on its MIR, the compiler's intermediate representation, and a function's contracts are lifted into proof obligations over its MIR. The compiler then lowers MIR into an x86 Linux executable via its verified backends, and each backend has to prove that it preserves the original program's semantics. Because the surface language does not currently have defined semantics, the frontend's compilation of Rattle source to MIR is trusted. 
+Rattle has fully defined formal semantics on its MIR, the compiler's intermediate representation, and a function's contracts are lifted into proof obligations over its MIR. The compiler then lowers MIR into an x86 Linux executable via its verified backends, and each backend has to prove that it preserves the original program's semantics. Because the surface language does not currently have defined semantics, the frontend's compilation of Rattle source to MIR is trusted.
 
 The compiler itself is [bootstrapped directly from AnTT](rattle/README.md#bootstrapping). See [the threat model](rattle/docs/THREAT_MODEL.md) for more details.
 

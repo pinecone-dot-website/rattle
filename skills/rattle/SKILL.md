@@ -139,21 +139,21 @@ The guide's `pub from .. use auto as default_tactic` is the same as a rule set o
 
 ## How clauses see values
 
-| Code | In a clause or spec |
-|---|---|
-| `u8` to `u64`, `usize` | `ℕ`, where `-` stops at 0 |
-| `i32` | `ℤ`: `x <ℤ pos 100`, `x +ℤ pos 1` |
-| `bool` | `Bool`, which isn't a proposition: write `b ≡ true` or `result ≡ ltb a 3` |
-| `Vec<T>`, `[T; N]` | `List T`. `xs[i]` gives `get_elem? xs i ≡ Some v`, and a write gives `set xs i v`. On a `Vec`, these go through the step `deref` or `deref_mut`, whose `ensures` says that the slice is the same list. |
-| `f64` | `Float`, which the default tactic doesn't know |
-| `&str`, `String`, `char` | The list of its bytes, and `ℕ` |
-| `x: &T` | `x.now` |
-| `x: &mut T` | `x.old` and `x.new` |
-| `(A, B)`, `P × Q × R` | Flat, with `.0`, `.1` and `.2` |
-| `Box<T>` | Just `T` |
-| `enum E` or a constant `K` | `types.Variant`, `types.K`. Specs import `from Rattle.CRATE.types use E, Variant`, and `m-E` if it is in module `m`. |
-| `a & b`, `x << k`, `x >> k`, `!x` on `u32` | `bit_and a b`, `x * 2 ^ k % 2 ^ 32`, `x / 2 ^ k`, `2 ^ 32 - 1 - x` |
-| `f(a, b)`, `xs.len()` | `f a b`, `length xs.now`. Put spaces around every operator. |
+| Code                                       | In a clause or spec                                                                                                                                                                                    |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `u8` to `u64`, `usize`                     | `ℕ`, where `-` stops at 0                                                                                                                                                                              |
+| `i32`                                      | `ℤ`: `x <ℤ pos 100`, `x +ℤ pos 1`                                                                                                                                                                      |
+| `bool`                                     | `Bool`, which isn't a proposition: write `b ≡ true` or `result ≡ ltb a 3`                                                                                                                              |
+| `Vec<T>`, `[T; N]`                         | `List T`. `xs[i]` gives `get_elem? xs i ≡ Some v`, and a write gives `set xs i v`. On a `Vec`, these go through the step `deref` or `deref_mut`, whose `ensures` says that the slice is the same list. |
+| `f64`                                      | `Float`, which the default tactic doesn't know                                                                                                                                                         |
+| `&str`, `String`, `char`                   | The list of its bytes, and `ℕ`                                                                                                                                                                         |
+| `x: &T`                                    | `x.now`                                                                                                                                                                                                |
+| `x: &mut T`                                | `x.old` and `x.new`                                                                                                                                                                                    |
+| `(A, B)`, `P × Q × R`                      | Flat, with `.0`, `.1` and `.2`                                                                                                                                                                         |
+| `Box<T>`                                   | Just `T`                                                                                                                                                                                               |
+| `enum E` or a constant `K`                 | `types.Variant`, `types.K`. Specs import `from Rattle.CRATE.types use E, Variant`, and `m-E` if it is in module `m`.                                                                                   |
+| `a & b`, `x << k`, `x >> k`, `!x` on `u32` | `bit_and a b`, `x * 2 ^ k % 2 ^ 32`, `x / 2 ^ k`, `2 ^ 32 - 1 - x`                                                                                                                                     |
+| `f(a, b)`, `xs.len()`                      | `f a b`, `length xs.now`. Put spaces around every operator.                                                                                                                                            |
 
 ## Invariants
 
@@ -189,17 +189,17 @@ below-append limit (x ∷ xs) ys = grind (append_assoc, below-append limit xs ys
 - State a fact that many goals need once, by `prove! { .. };` in the body.
 - Longer lemmas go in `proofs/NAME.antt`, with `pub mod NAME` in `proofs/Lib.antt` (not for `Invariants`). Import them `from Rattle.CRATE.crate.proofs.NAME`. Such a file needs the two header lines, with `mod NAME`, only if it cites a goal.
 
-| For | Add to the rule set, or to a call of `grind` | From |
-|---|---|---|
-| `get_or`, push and pop, `==` on slices | `with_elements`, `with_lists` | `Rattle.core.specs.Lemmas.Auto` |
-| `1 << k` | `with_powers` | The same |
-| `get_or` of `++`, `take`, `drop`, `set` | `elements`, `lengths` | `native.List` |
-| `get_elem?` of those, loops over indices, swaps | `at_front`, `at_back`, `at_take`, `at_set_same`, `at_set_other`, `take_next`, `drop_next`, `swap_permutes` | The imports above |
-| One bit of a word (`test_bit`), masks | `digit_laws`, `bit_laws` | `native.Bits` |
-| Iterator adapters and `collect` | `with_iterators` | `Rattle.alloc.specs.Lemmas.Collecting` |
-| Hash maps | `with_maps` | `Rattle.std.specs.Lemmas.Lookups` |
-| SIMD lanes | `lanes` | `Rattle.core.specs.Lemmas.Numbers.Simd` |
-| Signed division | `signed` | `Rattle.core.specs.Lemmas.Numbers.Integers.Signed` |
+| For                                             | Add to the rule set, or to a call of `grind`                                                               | From                                               |
+| ----------------------------------------------- | ---------------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
+| `get_or`, push and pop, `==` on slices          | `with_elements`, `with_lists`                                                                              | `Rattle.core.specs.Lemmas.Auto`                    |
+| `1 << k`                                        | `with_powers`                                                                                              | The same                                           |
+| `get_or` of `++`, `take`, `drop`, `set`         | `elements`, `lengths`                                                                                      | `native.List`                                      |
+| `get_elem?` of those, loops over indices, swaps | `at_front`, `at_back`, `at_take`, `at_set_same`, `at_set_other`, `take_next`, `drop_next`, `swap_permutes` | The imports above                                  |
+| One bit of a word (`test_bit`), masks           | `digit_laws`, `bit_laws`                                                                                   | `native.Bits`                                      |
+| Iterator adapters and `collect`                 | `with_iterators`                                                                                           | `Rattle.alloc.specs.Lemmas.Collecting`             |
+| Hash maps                                       | `with_maps`                                                                                                | `Rattle.std.specs.Lemmas.Lookups`                  |
+| SIMD lanes                                      | `lanes`                                                                                                    | `Rattle.core.specs.Lemmas.Numbers.Simd`            |
+| Signed division                                 | `signed`                                                                                                   | `Rattle.core.specs.Lemmas.Numbers.Integers.Signed` |
 
 Look for a lemma before you prove one. [references/lemmas.md](references/lemmas.md) lists those on lists, bits and floats, and this finds others:
 
@@ -223,26 +223,26 @@ A contract can be too weak and still prove. Cover each case of the result and th
 
 ## What to copy
 
-| Task | Start from |
-|---|---|
-| Claims about standard input and output | `rattle/tests/programs/cat`, and `cp` or `save` beside it for files |
-| Recursive enums, parsers, compilers | `rattle/examples/exprc`, `rattle/tests/programs/set` |
-| A type with an invariant and a model | `rattle/tests/programs/set`, `rattle/tests/programs/by_hand/slots` |
-| Searching and sorting in place | `rattle/library/core/src/slice` and `rattle/library/core/proofs/Sequences` |
-| Floats | `rattle/tests/programs/quadratic/roots`, and Floats in [references/lemmas.md](references/lemmas.md) |
-| SIMD | `rattle/tests/prover/vectors`, `rattle/tests/library/simd` |
-| Threads and locks | `rattle/tests/programs/counter`, `rattle/tests/programs/forks` |
-| Trait laws | `rattle/tests/programs/orders`, `rattle/tests/dialect/earliest` |
-| Raw pointers | `rattle/docs/BY_HAND.md`, then the nearest folder of `rattle/tests/programs/by_hand`. For writes through a `&mut [T]`, `rattle/library/core/proofs/Sequences/Sort/Swapping.antt`. |
-| Existing Rust code | `rattle/tests/dialect/README.md` |
+| Task                                   | Start from                                                                                                                                                                        |
+| -------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Claims about standard input and output | `rattle/tests/programs/cat`, and `cp` or `save` beside it for files                                                                                                               |
+| Recursive enums, parsers, compilers    | `rattle/examples/exprc`, `rattle/tests/programs/set`                                                                                                                              |
+| A type with an invariant and a model   | `rattle/tests/programs/set`, `rattle/tests/programs/by_hand/slots`                                                                                                                |
+| Searching and sorting in place         | `rattle/library/core/src/slice` and `rattle/library/core/proofs/Sequences`                                                                                                        |
+| Floats                                 | `rattle/tests/programs/quadratic/roots`, and Floats in [references/lemmas.md](references/lemmas.md)                                                                               |
+| SIMD                                   | `rattle/tests/prover/vectors`, `rattle/tests/library/simd`                                                                                                                        |
+| Threads and locks                      | `rattle/tests/programs/counter`, `rattle/tests/programs/forks`                                                                                                                    |
+| Trait laws                             | `rattle/tests/programs/orders`, `rattle/tests/dialect/earliest`                                                                                                                   |
+| Raw pointers                           | `rattle/docs/BY_HAND.md`, then the nearest folder of `rattle/tests/programs/by_hand`. For writes through a `&mut [T]`, `rattle/library/core/proofs/Sequences/Sort/Swapping.antt`. |
+| Existing Rust code                     | `rattle/tests/dialect/README.md`                                                                                                                                                  |
 
 ## Where to read more
 
-| For | Read |
-|---|---|
-| A message that you don't understand | [references/errors.md](references/errors.md) |
-| A large program, or fast code under a simple spec | [references/large.md](references/large.md), before you write code |
-| How goals and facts are named | `rattle/compiler/proving/derivation/README.md`: Goals, Answers, What a goal knows |
-| Each clause, traits, hidden parts, levels | `rattle/docs/REFERENCE.md`, then `rattle/compiler/proving/statements/README.md` |
-| "no proof can be generated yet" | `rattle/compiler/proving/proof-terms/README.md`: What is unsupported |
-| What a verdict claims, and contracts that mislead | `rattle/docs/THREAT_MODEL.md`, `rattle/docs/THREAT_MODEL_DETAILS.md` |
+| For                                               | Read                                                                              |
+| ------------------------------------------------- | --------------------------------------------------------------------------------- |
+| A message that you don't understand               | [references/errors.md](references/errors.md)                                      |
+| A large program, or fast code under a simple spec | [references/large.md](references/large.md), before you write code                 |
+| How goals and facts are named                     | `rattle/compiler/proving/derivation/README.md`: Goals, Answers, What a goal knows |
+| Each clause, traits, hidden parts, levels         | `rattle/docs/REFERENCE.md`, then `rattle/compiler/proving/statements/README.md`   |
+| "no proof can be generated yet"                   | `rattle/compiler/proving/proof-terms/README.md`: What is unsupported              |
+| What a verdict claims, and contracts that mislead | `rattle/docs/THREAT_MODEL.md`, `rattle/docs/THREAT_MODEL_DETAILS.md`              |

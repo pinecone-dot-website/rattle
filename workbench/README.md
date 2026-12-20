@@ -56,11 +56,11 @@ Open [Bank ledger](http://127.0.0.1:8765/#ledger) with the server running. The e
 
 The [AnTT module](ledger/Lib.antt) contains three operations and their proofs. Check it independently from the repository root with `antt/target/debug/antt check --no-cache workbench/ledger/Lib.antt`.
 
-| Operation | Proved behavior |
-|---|---|
-| Deposit | Succeeds and adds exactly the requested cents to the selected balance. |
-| Withdrawal | Succeeds and deducts exactly the request up to and including the full balance. A larger request fails with the original balance. |
-| Transfer | Moves exactly the request when funded. An overdraft returns failure and both original balances. The sum of both accounts is invariant in either case. |
+| Operation  | Proved behavior                                                                                                                                       |
+| ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Deposit    | Succeeds and adds exactly the requested cents to the selected balance.                                                                                |
+| Withdrawal | Succeeds and deducts exactly the request up to and including the full balance. A larger request fails with the original balance.                      |
+| Transfer   | Moves exactly the request when funded. An overdraft returns failure and both original balances. The sum of both accounts is invariant in either case. |
 
 Zero is an accepted no-op. The model uses nonnegative integer cents with no machine overflow. The demo limits each amount and resulting balance to 30 decimal digits in cents. Each entry rechecks the module and uses `antt nf` to evaluate the chosen function. The browser handles direction, decimal display and session history. It keeps fictional balances in memory until reset or reload. The proofs cover individual operations, excluding the UI, storage, authentication and concurrent transactions.
 
@@ -86,13 +86,13 @@ antt/target/debug/antt check --no-cache workbench/retry/Lib.antt
 
 Each request carries an ID, direction and amount in cents. The first delivery applies the [ledger transfer](ledger/Lib.antt) and records both its payload and approval or decline. An identical retry returns that decision with current balances unchanged. Reusing the ID with a different payload returns a conflict and leaves the original receipt intact.
 
-| Theorems | Claim |
-|---|---|
-| `recorded`, `retry_same`, `reject_conflict` | First delivery, duplicate and conflict follow the rules above. |
-| `history_keeps`, `delayed_retry` | A receipt survives any finite intervening sequence and the original reply still holds. |
-| `history_total` | Any finite history preserves the combined balance. |
-| `replay_append` | Replaying a concatenated history gives the same state as replaying its two parts in order. |
-| `replay_again` | Redelivering an entire previously processed batch after any intervening history preserves the full state, including receipts. |
+| Theorems                                    | Claim                                                                                                                         |
+| ------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `recorded`, `retry_same`, `reject_conflict` | First delivery, duplicate and conflict follow the rules above.                                                                |
+| `history_keeps`, `delayed_retry`            | A receipt survives any finite intervening sequence and the original reply still holds.                                        |
+| `history_total`                             | Any finite history preserves the combined balance.                                                                            |
+| `replay_append`                             | Replaying a concatenated history gives the same state as replaying its two parts in order.                                    |
+| `replay_again`                              | Redelivering an entire previously processed batch after any intervening history preserves the full state, including receipts. |
 
 The model assumes atomic, sequential delivery and permanent receipts. It gives at most one balance change per ID. It makes no guarantee that a request arrives, that the order of new requests is irrelevant, or that a real database survives a crash. The browser, Python code, transport and adversarial agent are outside the theorem.
 

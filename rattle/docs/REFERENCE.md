@@ -8,13 +8,13 @@ Most examples here are from our tests.
 
 ## A crate
 
-| Path | What it holds |
-|---|---|
-| `src/` | The code and its contracts, in `.rt` files. Code with no contracts may be in `.rs` files. |
-| `specs/` | The definitions that contracts use, in AnTT |
-| `proofs/` | The proofs, in AnTT |
-| `lemmas/` | Proofs that other crates may import. They are the modules below `specs/Lemmas.antt`, which lists them. With `pub mod Lemmas` in `specs/Lib.antt`, they are `Rattle.CRATE.specs.Lemmas.NAME`. |
-| `BUILD.bazel` | A `rattle_library` or `rattle_binary` rule |
+| Path          | What it holds                                                                                                                                                                                |
+| ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/`        | The code and its contracts, in `.rt` files. Code with no contracts may be in `.rs` files.                                                                                                    |
+| `specs/`      | The definitions that contracts use, in AnTT                                                                                                                                                  |
+| `proofs/`     | The proofs, in AnTT                                                                                                                                                                          |
+| `lemmas/`     | Proofs that other crates may import. They are the modules below `specs/Lemmas.antt`, which lists them. With `pub mod Lemmas` in `specs/Lib.antt`, they are `Rattle.CRATE.specs.Lemmas.NAME`. |
+| `BUILD.bazel` | A `rattle_library` or `rattle_binary` rule                                                                                                                                                   |
 
 ```
 load("@rattle//bazel:rules.bzl", "rattle_binary")
@@ -57,24 +57,24 @@ A proved build that passes usually prints nothing. Its verdict prints any axioms
 
 These are the common ones. [`rules.bzl`](../bazel/rules.bzl) and [`proofs.bzl`](../bazel/proofs.bzl) have the rest.
 
-| Attribute | Meaning |
-|---|---|
-| `deps`, `test_deps` | The crates that it names, and those that only its tests name |
-| `o3` | Makes a release build. The default is a dev build. |
-| `whole_program` | With `o3`, optimizes all the crates as one |
-| `profile` | With `o3`, a file of what ran when it was last measured, which guides the optimizer |
-| `fuel` | A dev build's budget for optimizing |
-| `stack_size` | The stack size in bytes, when `ulimit -s` is too large. [A library that foreign code calls](../compiler/backend/abi/ffi/README.md#a-library) ignores `ulimit -s`. |
-| `processor` | Which processor's `asm fn`s run their code. A verdict with such code holds only there. |
-| `const_eval` | Its constants run another crate's `const fn`, or need the layout of another crate's type |
-| `crate_edition`, `crate_features`, `crate_env`, `debug_assertions` | The edition, `cfg` features, `env!` values and debug assertions of its `.rs` files |
-| `proved` | `False` skips its proofs |
-| `unproved` | Modules that its theorem leaves out, except for what the crate's other modules use, which still needs a proof. A program that needs the rest at run time gets no verdict. A constant that is computed while compiling may call into such a module, since proofs see only its value. |
-| `axioms` | [The axioms](#axioms) that its specs and proofs may use |
-| `logic` | A `rattle_logic`, if its specs or proofs import other AnTT libraries |
-| `sliced` | Each verdict takes only the items that the program reaches, which is faster for a large library |
-| `large`, `proof_megabytes` | Its steps of proving reserve more memory |
-| `threads` | Threads for each step. Raise it for a large crate. |
+| Attribute                                                          | Meaning                                                                                                                                                                                                                                                                             |
+| ------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `deps`, `test_deps`                                                | The crates that it names, and those that only its tests name                                                                                                                                                                                                                        |
+| `o3`                                                               | Makes a release build. The default is a dev build.                                                                                                                                                                                                                                  |
+| `whole_program`                                                    | With `o3`, optimizes all the crates as one                                                                                                                                                                                                                                          |
+| `profile`                                                          | With `o3`, a file of what ran when it was last measured, which guides the optimizer                                                                                                                                                                                                 |
+| `fuel`                                                             | A dev build's budget for optimizing                                                                                                                                                                                                                                                 |
+| `stack_size`                                                       | The stack size in bytes, when `ulimit -s` is too large. [A library that foreign code calls](../compiler/backend/abi/ffi/README.md#a-library) ignores `ulimit -s`.                                                                                                                   |
+| `processor`                                                        | Which processor's `asm fn`s run their code. A verdict with such code holds only there.                                                                                                                                                                                              |
+| `const_eval`                                                       | Its constants run another crate's `const fn`, or need the layout of another crate's type                                                                                                                                                                                            |
+| `crate_edition`, `crate_features`, `crate_env`, `debug_assertions` | The edition, `cfg` features, `env!` values and debug assertions of its `.rs` files                                                                                                                                                                                                  |
+| `proved`                                                           | `False` skips its proofs                                                                                                                                                                                                                                                            |
+| `unproved`                                                         | Modules that its theorem leaves out, except for what the crate's other modules use, which still needs a proof. A program that needs the rest at run time gets no verdict. A constant that is computed while compiling may call into such a module, since proofs see only its value. |
+| `axioms`                                                           | [The axioms](#axioms) that its specs and proofs may use                                                                                                                                                                                                                             |
+| `logic`                                                            | A `rattle_logic`, if its specs or proofs import other AnTT libraries                                                                                                                                                                                                                |
+| `sliced`                                                           | Each verdict takes only the items that the program reaches, which is faster for a large library                                                                                                                                                                                     |
+| `large`, `proof_megabytes`                                         | Its steps of proving reserve more memory                                                                                                                                                                                                                                            |
+| `threads`                                                          | Threads for each step. Raise it for a large crate.                                                                                                                                                                                                                                  |
 
 ## Starting with no proofs
 
@@ -125,14 +125,14 @@ larger x y = cond (ltb x y) y x
 
 AnTT's `docs/primer.md` teaches that language. In this module, `bazel build @antt_src//:antt` builds the `antt` command. A clause gets [the prelude's names](../logic/generated/src/Prelude.antt), such as `⊤`, but a file of `specs/` imports what it uses, such as `length` from `native.List`.
 
-| Written | Means |
-|---|---|
-| Nothing | The function has no undefined behavior and does no IO of its own. It may panic, or never return. |
-| `requires { P }` | Each function that calls it proves `P`. |
-| `ensures { Q }` | `Q` holds if the function returns. |
-| `#[never_panics]` | It doesn't panic. |
-| `#[total]` | It doesn't panic, and it ends. A system call may block, so total code does no IO, except through a foreign function whose axiom says that it returns. |
-| `#[unconfined]` | It may exit and do any IO, such as `println!`. Such a `main` can promise nothing, but may have a `limited_to`. |
+| Written           | Means                                                                                                                                                 |
+| ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Nothing           | The function has no undefined behavior and does no IO of its own. It may panic, or never return.                                                      |
+| `requires { P }`  | Each function that calls it proves `P`.                                                                                                               |
+| `ensures { Q }`   | `Q` holds if the function returns.                                                                                                                    |
+| `#[never_panics]` | It doesn't panic.                                                                                                                                     |
+| `#[total]`        | It doesn't panic, and it ends. A system call may block, so total code does no IO, except through a foreign function whose axiom says that it returns. |
+| `#[unconfined]`   | It may exit and do any IO, such as `println!`. Such a `main` can promise nothing, but may have a `limited_to`.                                        |
 
 Such a function may still do IO through what it is passed or finds in a static, such as a function pointer or a value that it drops. The code that makes that pointer or value needs the permission instead.
 
@@ -183,18 +183,18 @@ A `.rt` file puts each one in a block of its own, as in `ghost { from std.List u
 
 Clauses come after the signature and any `where`, in any order. [This crate](../tests/programs/by_hand/clauses/src/lib.rt) has one of each.
 
-| Written | Means |
-|---|---|
-| `ensures sum { result.0 + result.1 ≡ n }` | A clause with a name, which a `requires` may have too. Its goal is `returns-clause-sum`, and a caller has it among the call's facts, as `.ensures.sum`. One with no name is `.ensures.value`. |
-| `ghost limit: { ℕ }` | A parameter that only clauses see. The caller's `Invariants.antt` gives it, as in `below-ghosts = record { limit = 5 }`. |
-| `total_if { forever ≡ false }` | It ends if that holds. A total caller has the goal `-ends`. |
-| `panics_only_if { n ≡ 0 }` | If it panics, that holds. With `⊥`, it never does. |
-| `canceled { n.new ≡ n.old }` | On an `async fn`: it holds if the future is dropped before it is ready. |
-| `requires io { io.old ≡ [] }` | Of the caller's own system calls so far |
-| `always io { specs.Own (λ calls. length calls ≤ 1) io.log }` | It holds after each system call that the function makes. |
-| `ensures io { length io.new ≡ 1 }` | Of those calls, once it returns |
-| `requires* { specs.bytes_at place size }`, `ensures* { .. }` | Raw memory that it takes, or gives back. These need [a proof by hand](BY_HAND.md). |
-| `spec { λ run. limited_to (λ _ _. no_effects) this-clauses run }` | [A limit](../compiler/proving/statements/README.md#what-a-call-may-do) on what it does. The inner `λ` binds the call, and then each parameter. |
+| Written                                                           | Means                                                                                                                                                                                         |
+| ----------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ensures sum { result.0 + result.1 ≡ n }`                         | A clause with a name, which a `requires` may have too. Its goal is `returns-clause-sum`, and a caller has it among the call's facts, as `.ensures.sum`. One with no name is `.ensures.value`. |
+| `ghost limit: { ℕ }`                                              | A parameter that only clauses see. The caller's `Invariants.antt` gives it, as in `below-ghosts = record { limit = 5 }`.                                                                      |
+| `total_if { forever ≡ false }`                                    | It ends if that holds. A total caller has the goal `-ends`.                                                                                                                                   |
+| `panics_only_if { n ≡ 0 }`                                        | If it panics, that holds. With `⊥`, it never does.                                                                                                                                            |
+| `canceled { n.new ≡ n.old }`                                      | On an `async fn`: it holds if the future is dropped before it is ready.                                                                                                                       |
+| `requires io { io.old ≡ [] }`                                     | Of the caller's own system calls so far                                                                                                                                                       |
+| `always io { specs.Own (λ calls. length calls ≤ 1) io.log }`      | It holds after each system call that the function makes.                                                                                                                                      |
+| `ensures io { length io.new ≡ 1 }`                                | Of those calls, once it returns                                                                                                                                                               |
+| `requires* { specs.bytes_at place size }`, `ensures* { .. }`      | Raw memory that it takes, or gives back. These need [a proof by hand](BY_HAND.md).                                                                                                            |
+| `spec { λ run. limited_to (λ _ _. no_effects) this-clauses run }` | [A limit](../compiler/proving/statements/README.md#what-a-call-may-do) on what it does. The inner `λ` binds the call, and then each parameter.                                                |
 
 A closure's clauses follow its result's type, and its body is then a block.
 
@@ -398,15 +398,15 @@ A `rattle_logic` lists the axioms that its libraries use or declare, and a crate
 
 ### Operators need a proof
 
-| You write | You prove |
-|---|---|
-| `a + b`, `a - b`, `a * b`, `-a` | It doesn't overflow. |
-| `a / b`, `a % b` | `b` isn't zero, and the quotient doesn't overflow. |
-| `a << n`, `a >> n` | `n` isn't negative, and is less than `a`'s number of bits. |
-| `a[i]` | `i` is in bounds. |
-| `&a[i..j]` | The range fits, and on text it falls on characters' boundaries. |
-| `n as u8` | The number fits. |
-| Arithmetic on `f32` or `f64` | The result isn't a NaN. |
+| You write                       | You prove                                                       |
+| ------------------------------- | --------------------------------------------------------------- |
+| `a + b`, `a - b`, `a * b`, `-a` | It doesn't overflow.                                            |
+| `a / b`, `a % b`                | `b` isn't zero, and the quotient doesn't overflow.              |
+| `a << n`, `a >> n`              | `n` isn't negative, and is less than `a`'s number of bits.      |
+| `a[i]`                          | `i` is in bounds.                                               |
+| `&a[i..j]`                      | The range fits, and on text it falls on characters' boundaries. |
+| `n as u8`                       | The number fits.                                                |
+| Arithmetic on `f32` or `f64`    | The result isn't a NaN.                                         |
 
 None of these is checked at run time. Use `wrapping_add` and the like to wrap, and `std::num::MaybeNan<f64>` to allow a NaN. `num::casts::FloatCast` casts a float to an integer by saturating. A float literal with no suffix is a `MaybeNan` where one is expected, as in `m * 2.0`, but not `2.0 * m`.
 

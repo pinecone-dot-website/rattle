@@ -8,13 +8,13 @@ The main difference is that Rattle asks for a proof wherever the type system can
 
 A crate keeps its code, specifications and proofs in separate folders. To learn what a crate promises, you only need to read its contracts, its `specs/`, the definitions that they import, and its Bazel file, since AnTT checks the proofs for you.
 
-| Path | Contents |
-|---|---|
-| `src/` | The code and its contracts, in `.rt` files. Code without contracts can also use `.rs` files. |
-| `specs/` | The definitions that contracts use, written in AnTT |
-| `proofs/` | The proofs, also written in AnTT |
-| `lemmas/` | Proofs that other crates can import |
-| `BUILD.bazel` | A `rattle_library` or `rattle_binary` rule |
+| Path          | Contents                                                                                     |
+| ------------- | -------------------------------------------------------------------------------------------- |
+| `src/`        | The code and its contracts, in `.rt` files. Code without contracts can also use `.rs` files. |
+| `specs/`      | The definitions that contracts use, written in AnTT                                          |
+| `proofs/`     | The proofs, also written in AnTT                                                             |
+| `lemmas/`     | Proofs that other crates can import                                                          |
+| `BUILD.bazel` | A `rattle_library` or `rattle_binary` rule                                                   |
 
 ```
 load("@rattle//bazel:rules.bzl", "rattle_binary")
@@ -85,14 +85,14 @@ After the imports, the first line says that `larger` takes two natural numbers (
 
 A function's contract is made up of the following clauses and attributes.
 
-| Syntax | Meaning |
-|---|---|
-| No contract | The function has no undefined behavior and does no IO except through its arguments or a static, but it may panic or never return. |
-| `requires { P }` | Each verified caller must prove `P`. Nothing checks it at run time. |
-| `ensures { Q }` | `Q` holds if the function returns. |
-| `#[never_panics]` | The function doesn't panic. |
-| `#[total]` | The function doesn't panic, and it terminates if no thread is starved. A system call may block, so total code does no IO. |
-| `#[unconfined]` | The function may exit and do any IO, such as `println!`. |
+| Syntax            | Meaning                                                                                                                           |
+| ----------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| No contract       | The function has no undefined behavior and does no IO except through its arguments or a static, but it may panic or never return. |
+| `requires { P }`  | Each verified caller must prove `P`. Nothing checks it at run time.                                                               |
+| `ensures { Q }`   | `Q` holds if the function returns.                                                                                                |
+| `#[never_panics]` | The function doesn't panic.                                                                                                       |
+| `#[total]`        | The function doesn't panic, and it terminates if no thread is starved. A system call may block, so total code does no IO.         |
+| `#[unconfined]`   | The function may exit and do any IO, such as `println!`.                                                                          |
 
 You can set a default for the whole crate with `#![total]` or `#![never_panics]`, and `#[partial]` opts a function out of `#![total]`. Crates in the Rust dialect generally default to `#[unconfined]`, so they can do IO anywhere. A `main` that uses `println!` has to be unconfined, so it can't be total or have an `ensures`.
 
@@ -198,15 +198,15 @@ Every crate that depends on this one has to list the same axioms. Verifying a pr
 
 Rattle doesn't check for overflows or out of bounds indices at run time. Instead, each of these operators creates a proof obligation.
 
-| You write | You prove |
-|---|---|
-| `a + b`, `a - b`, `a * b`, `-a` | It doesn't overflow. |
-| `a / b`, `a % b` | `b` isn't zero and the quotient doesn't overflow. |
-| `a << n`, `a >> n` | `n` isn't negative and is less than the number of bits in `a`. |
-| `a[i]` | `i` is in bounds. |
-| `&a[i..j]` | The range is in bounds and, for strings, falls on character boundaries. |
-| `n as u8` | The number fits. A `usize` may have 32 bits, unless the crate has `#![targets("x86_64-linux")]`. |
-| Arithmetic on `f32` or `f64` | The result isn't NaN. |
+| You write                       | You prove                                                                                        |
+| ------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `a + b`, `a - b`, `a * b`, `-a` | It doesn't overflow.                                                                             |
+| `a / b`, `a % b`                | `b` isn't zero and the quotient doesn't overflow.                                                |
+| `a << n`, `a >> n`              | `n` isn't negative and is less than the number of bits in `a`.                                   |
+| `a[i]`                          | `i` is in bounds.                                                                                |
+| `&a[i..j]`                      | The range is in bounds and, for strings, falls on character boundaries.                          |
+| `n as u8`                       | The number fits. A `usize` may have 32 bits, unless the crate has `#![targets("x86_64-linux")]`. |
+| Arithmetic on `f32` or `f64`    | The result isn't NaN.                                                                            |
 
 Use methods like `wrapping_add` if you want wrapping, and `std::num::MaybeNan<f64>` if you want to allow NaNs. Only the operators and `f64::sqrt` rule out NaNs, so methods like `mul_add` and `hypot` can still produce one in a verified program.
 
