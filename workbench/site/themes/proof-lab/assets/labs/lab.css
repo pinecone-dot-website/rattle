@@ -75,10 +75,16 @@ input[type=range] { margin:0; width:100%; cursor:pointer; accent-color:var(--blu
 .proofs { padding:0 24px 0 }
 .proofs p { margin:0 0 16px }
 .proofs summary { cursor:pointer; padding:18px 0; font-weight:500; color:var(--blue) }
+.notes-switch { display:inline-flex; gap:8px; align-items:center; font-size:15px; cursor:pointer; margin-bottom:16px }
+.notes-switch input { accent-color:var(--blue); margin:0; width:17px; height:17px }
+.notes-switch:has(input:not(:checked)) ~ .model .annotation { display:none }
 .model { border-top:1px solid var(--line) }
 .model summary { color:var(--ink); font-size:15px }
 .model summary span { font:12px/1.4 var(--mono); color:var(--dim); margin-left:10px }
-.model pre { font:14px/1.6 var(--mono); padding:18px; background:#152342; color:#eff4ff; overflow:auto; max-height:26rem; border-radius:4px; margin:0 0 20px }
+.model pre { font:14px/1.6 var(--mono); padding:18px; background:#152342; color:#eff4ff; overflow:auto; max-height:min(70vh,40rem); border-radius:4px; margin:0 0 20px }
+.model pre code { font:inherit; white-space:pre-wrap; overflow-wrap:anywhere }
+.model .annotation, .model .original-comment { color:#9fe3cb }
+.model .annotation.fault { color:#ffca93 }
 .proofs .revision { margin:12px 0 18px }
 @media(max-width:620px) {
   .lab { padding:16px }
@@ -100,6 +106,7 @@ input[type=range] { margin:0; width:100%; cursor:pointer; accent-color:var(--blu
   .lab button.primary { padding-inline:12px }
   .machine { display:block }
   .receipt { border:0; border-top:1px solid var(--line); padding:12px 0 0; margin-top:12px; gap:5px }
+  .model pre { font-size:13px; padding:12px }
   .model summary span { display:block; margin:4px 0 0 15px }
   .options button { flex:1 0 42% }
   .answer strong { font-size:19px }

@@ -13,7 +13,7 @@
   {{ if eq hugo.Environment "staging" }}{{ partial "labs/live.html" $id }}{{ end }}
   <details class="proofs">
     <summary>Inspect the mathematics</summary>
-    <p>AnTT checked the reference proofs before publication using native whole-number arithmetic. The browser replays recorded examples. It runs no proof checker.</p>
+    <p>In AnTT, <code>:</code> introduces a type or a claim, <code>=</code> gives its definition or proof, and <code>≡</code> says two values must be equal. AnTT ignores comments starting with <code>--</code>.</p>
     {{ if eq $id "retry" }}
       <p>Look for <code>retry_same</code> and <code>delayed_retry</code>. The reference bank remembers the first answer. The comparison bank is a deliberately faulty Python simulation.</p>
     {{ else if eq $id "ledger" }}
@@ -23,10 +23,11 @@
     {{ else }}
       <p>Compare the two <code>short</code> rules. Both policies have proofs. Under each one, <code>history_cash</code> accounts for every cent. The three rejected attempts change individual branches of the first machine.</p>
     {{ end }}
+    <label class="notes-switch"><input type="checkbox" checked> Show walkthrough comments</label>
     {{ range $record.proofs }}
       <details class="model">
         <summary>{{ .title }} <span>{{ with .count }}Checked · {{ . }} declarations{{ else }}Rejected{{ with .failed }} · {{ . }}{{ end }}{{ end }}</span></summary>
-        <pre tabindex="0"><code>{{ .source }}</code></pre>
+        <pre tabindex="0"><code>{{ partial "labs/annotated.html" (dict "lab" $id "model" .) }}</code></pre>
       </details>
     {{ end }}
     <p class="revision">Model revision {{ $record.revision }} · AnTT · Cache disabled</p>

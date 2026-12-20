@@ -1,0 +1,23 @@
+{{- /* Add only full-line AnTT comments. Keep the recorded source intact. */ -}}
+{{- $lab := .lab -}}
+{{- if eq .model.title "Imported ledger" }}{{ $lab = "ledger" }}{{ end -}}
+{{- $group := index hugo.Data.annotations $lab -}}
+{{- $example := index $group.examples .model.title -}}
+{{- if not $example }}{{ errorf "Missing comments for %s / %s" $lab .model.title }}{{ end -}}
+{{- $notes := merge $group.common $example -}}
+{{- $seen := dict -}}
+{{- $rejected := not .model.count -}}
+{{- range $i, $line := split .model.source "\n" -}}
+  {{- if $i }}{{ "\n" }}{{ end -}}
+  {{- range $prefix, $note := $notes -}}
+    {{- if strings.HasPrefix $line $prefix -}}
+      {{- if index $seen $prefix }}{{ errorf "Ambiguous comment in %s at %q" $lab $prefix }}{{ end -}}
+      {{- $seen = merge $seen (dict $prefix true) -}}
+      <span class="annotation{{ if and $rejected (index $example $prefix) }} fault{{ end }}">{{ range split $note "\n" }}-- {{ . }}{{ "\n" }}{{ end }}</span>
+    {{- end -}}
+  {{- end -}}
+  {{- if strings.HasPrefix $line "--" }}<span class="original-comment">{{ $line }}</span>{{ else }}{{ $line }}{{ end -}}
+{{- end -}}
+{{- range $prefix, $_ := $notes -}}
+  {{- if not (index $seen $prefix) }}{{ errorf "Missing line for comment in %s at %q" $lab $prefix }}{{ end -}}
+{{- end -}}

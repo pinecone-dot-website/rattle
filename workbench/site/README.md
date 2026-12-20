@@ -12,7 +12,9 @@ The checked-in `data/recordings.json` lets Hugo build offline. Regenerate it aft
 
 The model revision identifies the last commit touching the workbench models or AnTT sources. It does not attest to a particular checker binary. Each experiment embeds its own data and loads a fingerprinted script. To add a scenario, update the recorder, the corresponding partial in `themes/proof-lab/layouts/_partials/labs/`, its script in `themes/proof-lab/assets/labs/` and the browser checks together.
 
-Run `uv run --with playwright python check.py` after building. It uses Chrome to exercise the controls, compare the rendered source with the recordings and test phone and desktop widths. Screenshots go in the ignored `screenshots/` folder. To repeat the checks against the published site, append `https://fable-mvp.fyi` to the command.
+The [walkthrough comments](data/annotations.yaml) are added by the [source partial](themes/proof-lab/layouts/_partials/labs/annotated.html) at build time. Each key matches the start of exactly one source line. Common comments apply to every listing for that model. Each title can override a common comment or add more. Keep explanations independent of the model and give each rejected variant a concrete counterexample. The switch hides the extra comments without removing comments in the original AnTT source.
+
+Run `uv run --with playwright python check.py` after building. It uses Chrome to exercise the controls and test phone and desktop widths. It removes only the added comment spans from a copy of each listing and checks the remaining text against the recorded source. Screenshots go in the ignored `screenshots/` folder. To repeat the checks against the published beta, append `--live https://fable-mvp.fyi` to the command. This test requires no verification jobs.
 
 ## Preview and edit
 

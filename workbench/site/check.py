@@ -1,10 +1,10 @@
-"""Browser smoke tests. Run with uv run --with playwright python check.py [https://fable-mvp.fyi]."""
+"""Browser checks for the local fallback or a specified site. Add --live for the beta."""
 
+import argparse
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 import json
 from pathlib import Path
-import sys
 import threading
 
 from playwright.sync_api import sync_playwright
@@ -33,7 +33,14 @@ def check(page, base, screenshots=None):
         for summary in page.locator(".model > summary").all():
             summary.click()
             fits()
-            assert page.locator(".model[open] pre").is_visible()
+            block = page.locator(".model[open] pre")
+            assert block.is_visible()
+            assert block.evaluate("e => e.scrollWidth <= e.clientWidth"), key
+            assert block.locator(".annotation").first.is_visible()
+            toggle = page.get_by_label("Show walkthrough comments")
+            toggle.uncheck()
+            assert block.locator(".annotation").first.is_hidden()
+            toggle.check()
             summary.click()
         page.locator(".proofs > summary").click()
 
@@ -98,23 +105,39 @@ def check(page, base, screenshots=None):
     capture("factory")
 
 
-def check_static(browser, base):
+def check_static(browser, base, live=False):
     """The source must survive HTML escaping and minification exactly."""
     records = json.loads((Path(__file__).parent / "data/recordings.json").read_text())
     page = browser.new_page(java_script_enabled=False)
     for key, recording in records.items():
         assert page.goto(f"{base}/experiments/{key}/").status == 200
-        assert page.locator("#live").count() == 0
+        assert page.locator("#live").count() == int(live)
         assert page.is_hidden("#lab")
         assert "What the proof covers" in page.inner_text(".prose")
         assert json.loads(page.get_attribute("#lab", "data-recording")) == recording["data"]
-        assert page.locator("pre code").all_text_contents() == [p["source"] for p in recording["proofs"]]
+        blocks = page.locator(".model pre code")
+        assert blocks.count() == len(recording["proofs"])
+        for i, proof in enumerate(recording["proofs"]):
+            block = blocks.nth(i)
+            notes = block.locator(".annotation").all_text_contents()
+            assert notes and all(line.startswith("-- ") for note in notes for line in note.splitlines())
+            assert bool(block.locator(".annotation.fault").count()) == ("count" not in proof)
+            source = block.evaluate("""code => {
+                const copy = code.cloneNode(true);
+                copy.querySelectorAll('.annotation').forEach(note => note.remove());
+                return copy.textContent;
+            }""")
+            assert source == proof["source"], (key, proof["title"])
     page.close()
 
 
 def main():
-    if len(sys.argv) > 1:
-        base = sys.argv[1].rstrip("/")
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("url", nargs="?")
+    parser.add_argument("--live", action="store_true", help="Expect the live editor in the HTML")
+    args = parser.parse_args()
+    if args.url:
+        base = args.url.rstrip("/")
         captures = None
     else:
         directory = Path(__file__).parent / "public"
@@ -126,7 +149,7 @@ def main():
     errors = []
     with sync_playwright() as p:
         browser = p.chromium.launch(channel="chrome")
-        check_static(browser, base)
+        check_static(browser, base, args.live)
         page = browser.new_page()
         page.set_default_timeout(5000)
         page.on("pageerror", lambda e: errors.append(str(e)))

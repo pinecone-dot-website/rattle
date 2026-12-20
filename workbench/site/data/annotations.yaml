@@ -1,0 +1,254 @@
+# Keys match the start of one line. Each example adds its own notes to the shared ones.
+playground:
+  common:
+    "from Prim.Native.Nat": |-
+      These imports give us whole numbers, arithmetic and equality.
+      The circles in ◌+◌ mark where the two numbers go.
+    "remaining :": |-
+      ℕ means 0, 1, 2 and so on. Read the arrows left to right.
+      Give remaining two numbers and it returns one number.
+    "correct :": |-
+      This is the promise for every capacity and every car count.
+      ≡ means the two sides must be equal. max picks the larger number.
+      If 10 cars show up for 8 spaces, 0 free + 10 used must equal 10.
+    "unfolding remaining": |-
+      unfolding lets the proof use the formula for remaining.
+      omega asks AnTT to prove the arithmetic for all inputs.
+  examples:
+    "Reference program":
+      "remaining capacity used =": |-
+        With 8 spaces and 3 cars, 8 − 3 leaves 5 free.
+        Subtraction on ℕ stops at zero, so 8 − 10 gives 0.
+    "Rejected proof attempt":
+      "remaining capacity used =": |-
+        The + counts every parked car as another free space.
+        With 8 spaces and 3 cars, this returns 11.
+      "correct capacity used =": |-
+        With 8 spaces and 3 cars, the promise now says 11 + 3 ≡ 8.
+        Since 14 ≠ 8, no proof can make that true for every input.
+
+ledger:
+  common:
+    "from Prim.Native.Nat": |-
+      ℕ means whole numbers starting at zero. We count money in cents.
+      Bool has two possible answers, true and false.
+    "deposit :": |-
+      Follow the arrows. Two numbers go in, a pair comes back.
+      The × groups the new balance with the yes or no decision.
+    "deposit_correct :": |-
+      ≡ says both sides are equal for every balance and amount.
+      unfolding opens the definition. refl works because both sides
+      then read exactly the same.
+    "withdraw :": |-
+      leb amount balance asks whether the amount fits.
+      cond picks the first result if true and the second if false.
+    "withdraw_correct :": |-
+      Here → means “if … then …”. The × joins two promises.
+      There is one grind proof for each case, approval and decline.
+    "pub transfer :": |-
+      pub lets the retry lab reuse this rule. It returns three fields.
+      .0 is the sender’s new balance, .1 the receiver’s and .2 the decision.
+    "pub correct :": |-
+      All three promises must hold for every transfer.
+      1. If funds cover the amount, move it and approve.
+      2. If funds fall short, leave both balances alone and decline.
+      3. In either case, the two balances still add up to the same sum.
+  examples:
+    "Reference program":
+      "transfer sender receiver amount =": |-
+        Check the sender’s funds before changing either balance.
+        Tomas has 5,525 cents. Asking for 5,600 takes the false branch.
+      "correct sender receiver amount =": |-
+        Each grind asks AnTT to prove one of the three promises above.
+    "Imported ledger":
+      "transfer sender receiver amount =": |-
+        For a new payment ID the retry lab calls this rule once.
+        A decline returns both original balances and false.
+      "correct sender receiver amount =": |-
+        move_total uses the third proof (.2) to show the sum stays fixed.
+    "Rejected proof attempt":
+      "transfer sender receiver amount =": |-
+        This version always says true. Try sending 5,600 from 5,525.
+        Subtraction stops at zero. Tomas loses only 5,525 cents,
+        but Ines receives all 5,600.
+      "correct sender receiver amount =": |-
+        The decline and total promises both fail. The bank approved
+        an overdraft and the combined balance grew by 75 cents.
+
+retry:
+  common:
+    "from Prim.Native.Nat": |-
+      ℕ means whole numbers starting at zero. Bool means true or false.
+      The last import brings in the transfer rule and its proof.
+    "abbrev Request :": |-
+      abbrev gives a name to a definition. × groups fields together.
+      In request q, q.0 is the ID, q.1 the direction and q.2 the cents.
+    "abbrev Receipt :": |-
+      Each receipt stores the direction, amount and first decision.
+      The payment ID is the key we use to find this receipt.
+    "abbrev State :": |-
+      The state holds two balances and a receipt book.
+      ℕ → Option Receipt means “look up an ID and get a receipt or none”.
+    "abbrev start :": |-
+      λ defines a function. This one answers none for every ID.
+    "abbrev move :": |-
+      When Tomas sends money, swap the accounts for the transfer,
+      then put the results back in Ines, Tomas order.
+    "abbrev first :": |-
+      For a new ID, run the transfer once. let gives its result a name.
+      The new book returns this receipt for the matching ID and
+      looks up every other ID in the old book, s.2.
+    "abbrev decide :": |-
+      As input, none means the ID is new. As output, none signals a
+      conflict. For an old ID, && requires both direction and amount
+      to match the receipt.
+    "abbrev deliver :": |-
+      Look up q’s ID in the book and pass the answer to decide.
+      next keeps just the resulting state, the first field of the pair.
+    "move_total :": |-
+      ≡ means equal. The ledger’s third promise (.2) protects the sum.
+      For the reverse direction, omega handles the swapped addition.
+    "decision_total :": |-
+      The total stays fixed even on retries. With a receipt the state
+      stays identical, so refl proves equality immediately.
+    "recorded :": |-
+      Read the second arrow as “if the ID is new, then …”.
+      rw fresh substitutes none for the lookup. grind checks the result.
+    "reject_conflict :": |-
+      ≢ means different and ⊎ means either condition is enough.
+      Reusing an ID for a different direction or amount gives a conflict.
+    "keep :": |-
+      A receipt already in the book survives any one delivery.
+      The local helper go handles the two possible lookup results.
+    "abbrev replay :": |-
+      [] is an empty list. In q ∷ qs, q comes first and qs is the rest.
+      Process q, then continue with the updated state.
+    "history_total :": |-
+      Chain the proof for the remaining requests with the proof for
+      this one. The dot ∙ joins two equalities.
+    "history_keeps :": |-
+      Apply keep one request at a time. An old receipt survives them all.
+    "replay_append :": |-
+      ++ joins lists. Running a joined list gives the same result as
+      running the first batch and then the second.
+    "abbrev trace :": |-
+      Each row shows both balances and the answer after one delivery.
+    "seen :": |-
+      Either this request created a receipt or one was already there.
+    "skip_old :": |-
+      Finding any receipt for this ID leaves the bank’s state unchanged.
+    "replay_again :": |-
+      Every ID in the first batch still has a receipt. Skip the first
+      old ID, then apply the same reasoning to the rest of the batch.
+  examples:
+    "Payment receipts":
+      "retry_same :": |-
+        A matching receipt means “return the saved answer, ok”.
+        The s on both sides is the very same state. A second delivery
+        of Ines’s $25.25 payment leaves her at $95.25.
+      "delayed_retry :": |-
+        Tomas’s $50 payment was declined when he had $30.
+        Even after his balance rises to $55.25, the same ID gets the
+        old decline. kept is the proof that the receipt survived.
+
+factory:
+  common:
+    "from Prim.Native.Nat": |-
+      ℕ means whole numbers starting at zero. Bool is true or false.
+      cond chooses between two answers. eqb tests equality.
+    "abbrev priceOf :": |-
+      abbrev names a definition. Slot 0 is water and slot 1 is tea.
+      The machine starts with two waters at 75¢ and one tea at 125¢.
+    "abbrev coinOf :": |-
+      Coin 0 adds a quarter. Coin 1 adds a dollar.
+    "Sale =": |-
+      × groups the four numbers. Later, .0 through .3 pick them in order.
+    "vend :": |-
+      Follow the arrows from credit, stock, price and a jam flag to Sale.
+      Check for a jam first. Then leb 1 stock asks “any left?”
+      Finally leb price credit asks “enough money?”
+    "covered :": |-
+      With stock, enough money and no jam, sell one and return change.
+      ≡ means the entire result must match, field by field.
+    "covered credit stock price =": |-
+      unfolding opens the vend formula. grind checks the result
+      using the assumptions about stock and credit.
+    "empty :": |-
+      A sold-out selection returns the whole credit and sells nothing.
+    "jammed :": |-
+      true signals a jam. Refund every cent and leave stock untouched.
+    "sale_cash :": |-
+      c, s, p and j stand for credit, stock, price and jam.
+      Credit left + money returned + items sold × price must equal c.
+    "sale_stock :": |-
+      Stock left (.1) plus items dispensed (.3) must equal stock before.
+    "abbrev initial :": |-
+      Start with the full shelves and all money counters at zero.
+    "data Event :": |-
+      Each action is a coin, a cancellation or a selection.
+      A selection carries the slot number and whether the machine jams.
+    "abbrev step :": |-
+      Apply one action to state m. On a selection, r is the sale result.
+      The λ function updates only the chosen slot and keeps the rest.
+    "cancel_refunds :": |-
+      Cancel moves the credit into the returned total. refl works when
+      both sides reduce to the same value. The next proof checks coins.
+    "other_stock :": |-
+      ≢ means different. Choosing slot i leaves every other slot k alone.
+    "selected_stock :": |-
+      Use sale_stock to account for every item in the chosen slot.
+    "abbrev Balanced :": |-
+      Every cent inserted (.2) must still be in credit (.0), have come
+      back as change or a refund (.3), or have paid for a sale (.4).
+    "preserve :": |-
+      If the books balance before one action, they balance afterward.
+      omega checks the arithmetic for each of the three actions.
+    "abbrev run :": |-
+      [] ends the run. In e ∷ es, do action e first, then the rest, es.
+    "induction :": |-
+      The empty list needs no work. For a longer list, prove the first
+      step keeps the books balanced, then repeat for the shorter list.
+    "history_cash :": |-
+      The initial counters balance. Induction extends that fact to
+      every finite sequence of actions.
+  examples:
+    "Keep partial credit":
+      "vend credit stock price jam =": |-
+        With only 25¢ for 75¢ water, the quarter stays as credit.
+      "short :": |-
+        Underpayment leaves the credit available for the next coin.
+    "Refund partial credit":
+      "vend credit stock price jam =": |-
+        With only 25¢ for 75¢ water, this machine returns the quarter.
+      "short :": |-
+        Underpayment clears the credit and returns the money.
+        This proof works because the promise matches this policy.
+    "Lost jam refund":
+      "vend credit stock price jam =": |-
+        Look at the first result after cond jam. The zeros clear the
+        credit and return nothing, even with a dollar in the machine.
+      "jammed credit stock price =": |-
+        On a jam with 100¢ credit, the third field must be 100.
+        This machine returns 0, so the refund proof fails.
+      "sale_cash c s p j =": |-
+        The lost dollar also breaks the money rule. Nothing remains
+        as credit, nothing comes back and nothing was sold.
+    "Lost change":
+      "vend credit stock price jam =": |-
+        The sale gives out one bottle but puts 0 in the change field.
+      "covered credit stock price =": |-
+        Pay 100¢ for 75¢ water. The rule requires 25¢ back.
+        The machine returns 0. Opening the vend formula exposes the
+        mismatch, so grind cannot prove the promised result.
+      "sale_cash c s p j =": |-
+        Only the 75¢ sale appears in the books. The missing 25¢
+        also prevents the proof that every cent is accounted for.
+    "Unchanged stock":
+      "vend credit stock price jam =": |-
+        The sale hands out one bottle and leaves the count at stock.
+      "covered credit stock price =": |-
+        The promise says stock − 1. The sale reports the old count,
+        so even a fully paid purchase gives the wrong result.
+      "sale_stock c s p j =": |-
+        Start with two waters and sell one. The machine still counts
+        two on the shelf. Two left plus one sold cannot equal two.
