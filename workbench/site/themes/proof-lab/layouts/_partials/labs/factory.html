@@ -1,0 +1,24 @@
+<label class="field">Vending scenario
+  <select id="scenario">
+    <option value="short">Underpay · keep credit</option>
+    <option value="refund">Underpay · refund immediately</option>
+    <option value="change">Buy water with $1.00</option>
+    <option value="jam">Jam the machine</option>
+    <option value="cancel">Cancel a purchase</option>
+    <option value="empty">Buy the last tea, then try again</option>
+  </select>
+</label>
+<p id="prompt"></p>
+<div class="machine">
+  <div class="shelf">
+    <div><span class="bottles" id="water" aria-hidden="true"></span><b>Water · 75¢</b><span id="water-count"></span></div>
+    <div><span class="bottles" id="tea" aria-hidden="true"></span><b>Tea · $1.25</b><span id="tea-count"></span></div>
+  </div>
+  <div class="receipt">
+    <div>Inserted <b id="inserted"></b></div>
+    <div>Credit <b id="credit"></b></div>
+    <div>Returned <b id="returned"></b></div>
+    <div>Sales <b id="earned"></b></div>
+  </div>
+</div>
+{{ partial "labs/steps.html" . }}

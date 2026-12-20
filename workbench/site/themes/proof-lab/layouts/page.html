@@ -8,6 +8,7 @@
     <h1>{{ .Title }}</h1>
     <p class="intro">{{ .Description }}</p>
   {{ end }}
+  {{ if .Params.experiment }}{{ partial "lab.html" . }}{{ end }}
   <div class="prose">{{ .Content }}</div>
   {{ if .Params.experiment }}
     {{ with .PrevInSection }}

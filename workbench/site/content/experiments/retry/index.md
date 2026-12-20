@@ -2,12 +2,16 @@
 title: Retry lab
 weight: 3
 experiment: retry
-question: Should a declined payment succeed on retry?
-description: Replay a payment after the balance changes and discover why a bank needs to remember its first answer.
+question: Can a retry charge you twice?
+description: Compare two banks when a phone loses a payment confirmation. Then retry a declined payment after the balance changes.
 ---
-Tomas tries to send $50.00 from an account with just $30.00. The bank declines, but his phone loses the reply. Before the phone tries again, Ines sends him $25.25.
+When a phone loses the reply to a payment, it may send the same request again. A bank that charges for every message can transfer money twice. Both accounts still add up to the right total, so checking the total alone misses the mistake.
 
-## Same request, different balance
+In the lost reply example, Ines starts with $120.50. One $25.25 payment leaves her with $95.25. If the bank treats the retry as a new payment, she ends up with **$70.00**. The missing $25.25 is in Tomas’s account.
+
+## What if the first payment failed?
+
+Tomas tries to send $50.00 from an account with just $30.00. The bank declines, but his phone loses the reply. Before the phone tries again, Ines sends him $25.25.
 
 Tomas now has $55.25. He can afford the payment. Should the bank send it this time?
 

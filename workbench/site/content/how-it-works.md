@@ -20,6 +20,12 @@ An AI can propose a program and a mathematical argument for why it meets the con
 
 A rejected proof might mean the program has a bug. It might also mean the argument is incomplete. Finding a specific input that breaks the rule helps tell those cases apart.
 
+## Try a recorded example
+
+On the [experiment pages](/experiments/), the sliders and buttons replay results prepared before publication. You can compare two programs instantly, even when the proof checker is offline. In the Retry Lab the faulty bank is a separate simulation.
+
+Open **Inspect the mathematics** to read the program, the rule and the proof that AnTT checked. A single row of numbers shows what happened for one input. The proof explains why the rule holds across all allowed inputs.
+
 ## Read the fine print
 
 A proof is only as useful as the contract. Two transfers can preserve the total while charging a customer twice. The retry experiment adds a separate rule to catch that mistake.

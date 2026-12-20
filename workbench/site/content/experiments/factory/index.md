@@ -13,9 +13,9 @@ Both answers fit the request. A proof can establish either policy once you choos
 
 ## From words to rules
 
-In this experiment, an AI drafts the rules and a second review looks for ambiguity. A person reviews the choices before the AI selects an implementation from a limited set of operations. AnTT checks the resulting proof against the approved rules.
+In the full experiment, an AI drafts the rules and a second review looks for ambiguity. A person reviews the choices before the AI selects an implementation from a limited set of operations. AnTT checks the resulting proof against the approved rules.
 
-Suppose you decide to keep partial payments as credit, refund sold-out selections and return all credit on a jam. Here is what three separate purchases should look like.
+The two prepared contracts differ on underpayment. Suppose you decide to keep partial payments as credit, refund sold-out selections and return all credit on a jam. Here is what three separate purchases should look like.
 
 | Inserted | Water selection | Result |
 | ---: | --- | --- |
