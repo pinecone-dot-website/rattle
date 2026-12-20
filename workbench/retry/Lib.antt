@@ -1,0 +1,143 @@
+-- Ordered, atomic deliveries between two distinct accounts. A receipt includes
+-- the direction, amount in cents and original decision (even a decline).
+from Prim.Native.Nat use ℕ, ◌+◌
+from native.Bool use eqb
+from std.Bool use Bool, beq, cond, false, true, ◌&&◌
+from std.List use List, [], ◌++◌, ◌∷◌
+from std.Option use Option, none, some
+from std.Path use refl, ◌∙◌, ◌≡◌
+from std.Logic use ◌≢◌, ◌⊎◌
+from ledger use transfer, correct
+
+abbrev Request : Type 0
+Request = ℕ × Bool × ℕ
+
+abbrev Receipt : Type 0
+Receipt = Bool × ℕ × Bool
+
+abbrev State : Type 0
+State = ℕ × ℕ × (ℕ → Option Receipt)
+
+abbrev start : ℕ → ℕ → State
+start a b = (a, b, λ _. none)
+
+-- false sends from the first account, true from the second.
+abbrev move : Bool → ℕ → ℕ → ℕ → ℕ × ℕ × Bool
+move false a b n = transfer a b n
+move true a b n = let r = transfer b a n in (r.1, r.0, r.2)
+
+abbrev first : State → Request → State × Option Bool
+first s q =
+    let r = move q.1 s.0 s.1 q.2 in
+    let book = λ (k : ℕ). cond (eqb k q.0) (some (q.1, q.2, r.2)) (s.2 k) in
+    ((r.0, r.1, book), some r.2)
+
+-- none is an ID conflict. A retry reports the original decision, not a new debit.
+abbrev decide : State → Request → Option Receipt → State × Option Bool
+decide s q none = first s q
+decide s q (some r) =
+    (s, cond (beq q.1 r.0 && eqb q.2 r.1) (some r.2) none)
+
+abbrev deliver : State → Request → State × Option Bool
+deliver s q = decide s q (s.2 q.0)
+
+abbrev next : State → Request → State
+next s q = (deliver s q).0
+
+abbrev total : State → ℕ
+total s = s.0 + s.1
+
+move_total : (dir : Bool) (a b n : ℕ) →
+    (move dir a b n).0 + (move dir a b n).1 ≡ a + b
+move_total false a b n = (correct a b n).2
+move_total true a b n = omega (correct b a n).2
+
+decision_total : (s : State) (q : Request) (prior : Option Receipt) →
+    total (decide s q prior).0 ≡ total s
+decision_total s q none = move_total q.1 s.0 s.1 q.2
+decision_total s q (some r) = refl
+
+-- An unseen ID records the decision for exactly this payload.
+recorded : (s : State) (q : Request) → s.2 q.0 ≡ none →
+    (deliver s q ≡ first s q) ×
+    ((next s q).2 q.0 ≡ some (q.1, q.2, (move q.1 s.0 s.1 q.2).2))
+recorded s q fresh = (rw fresh, rw fresh grind)
+
+retry_same : (s : State) (q : Request) (ok : Bool) →
+    s.2 q.0 ≡ some (q.1, q.2, ok) → deliver s q ≡ (s, some ok)
+retry_same s q ok known = rw known grind
+
+reject_conflict : (s : State) (q : Request) (r : Receipt) →
+    s.2 q.0 ≡ some r → (q.1 ≢ r.0) ⊎ (q.2 ≢ r.1) → deliver s q ≡ (s, none)
+reject_conflict s q r known different = rw known grind
+
+keep : (s : State) (q : Request) (k : ℕ) (r : Receipt) →
+    s.2 k ≡ some r → (next s q).2 k ≡ some r
+keep s q k r known = go (s.2 q.0) refl
+  where
+    go : (p : Option Receipt) → p ≡ s.2 q.0 → (decide s q p).0.2 k ≡ some r
+    go none fresh = grind
+    go (some _) _ = known
+
+abbrev replay : State → List Request → State
+replay s [] = s
+replay s (q ∷ qs) = replay (next s q) qs
+
+history_total : (s : State) (qs : List Request) → total (replay s qs) ≡ total s
+history_total s [] = refl
+history_total s (q ∷ qs) = history_total (next s q) qs ∙ decision_total s q (s.2 q.0)
+
+history_keeps : (s : State) (qs : List Request) (k : ℕ) (r : Receipt) →
+    s.2 k ≡ some r → (replay s qs).2 k ≡ some r
+history_keeps s [] k r known = known
+history_keeps s (q ∷ qs) k r known = history_keeps (next s q) qs k r (keep s q k r known)
+
+replay_append : (s : State) (xs ys : List Request) →
+    replay s (xs ++ ys) ≡ replay (replay s xs) ys
+replay_append s [] ys = refl
+replay_append s (q ∷ qs) ys = replay_append (next s q) qs ys
+
+-- After an arbitrary number of intervening requests, the first response
+-- is still returned and neither the balances nor the receipt book changes.
+delayed_retry : (s : State) (q : Request) (qs : List Request) → s.2 q.0 ≡ none →
+    deliver (replay (next s q) qs) q ≡ (replay (next s q) qs, (deliver s q).1)
+delayed_retry s q qs fresh =
+    let ok = (move q.1 s.0 s.1 q.2).2 in
+    let kept = history_keeps (next s q) qs q.0 (q.1, q.2, ok) (recorded s q fresh).1 in
+    let answer : (deliver s q).1 ≡ some ok = rw fresh in
+    rw answer (retry_same (replay (next s q) qs) q ok kept)
+
+-- An observable trace. 0 denotes a decline, 1 approval, 2 an ID conflict.
+abbrev code : Option Bool → ℕ
+code none = 2
+code (some true) = 1
+code (some false) = 0
+
+abbrev trace : State → List Request → List (ℕ × ℕ × ℕ)
+trace s [] = []
+trace s (q ∷ qs) =
+    let r = deliver s q in (r.0.0, r.0.1, code r.1) ∷ trace r.0 qs
+
+-- Even a conflicting delivery leaves a receipt at this key.
+seen : (s : State) (q : Request) → (r : Receipt) × ((next s q).2 q.0 ≡ some r)
+seen s q = go (s.2 q.0) refl
+  where
+    go : (p : Option Receipt) → p ≡ s.2 q.0 →
+        (r : Receipt) × ((decide s q p).0.2 q.0 ≡ some r)
+    go none _ = ((q.1, q.2, (move q.1 s.0 s.1 q.2).2), grind)
+    go (some r) h = (r, grind)
+
+skip_old : (s : State) (q : Request) (r : Receipt) →
+    s.2 q.0 ≡ some r → next s q ≡ s
+skip_old s q r h = rw h
+
+-- Redelivering a whole batch, even after an unrelated suffix, is a no-op.
+replay_again : (s : State) (xs ys : List Request) →
+    replay (replay (replay s xs) ys) xs ≡ replay (replay s xs) ys
+replay_again s [] ys = refl
+replay_again s (q ∷ qs) ys =
+    let r = seen s q in
+    let kept = history_keeps (replay (next s q) qs) ys q.0 r.0
+          (history_keeps (next s q) qs q.0 r.0 r.1) in
+    let end = replay (replay (next s q) qs) ys in
+    rw (skip_old end q r.0 kept) (replay_again (next s q) qs ys)

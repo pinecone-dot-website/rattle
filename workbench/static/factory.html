@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Rattle · Software factory</title>
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/factory.css">
+  <script src="/factory.js" defer></script>
+</head>
+<body>
+<header><div class="wrap bar">
+  <div class="brand"><svg width="30" height="32" viewBox="0 0 32 32" fill="none" stroke-width="4.5" stroke-linejoin="round"><path stroke="#0f7764" d="M2 17l9 9L29 6"/><path stroke="#172d2a" d="M3 7h12L6 17m11 2 9 9"/></svg>Rattle</div>
+  <span class="divider">/</span><span>Software factory</span><span class="spacer"></span>
+  <a class="retryLink" href="/">← Proof workbench</a>
+</div></header>
+<main class="wrap">
+  <section class="heading"><div><h1>Build a vending machine</h1>
+    <p>Describe the rules, approve the contract, then test the checked machine.</p></div>
+    <label class="model">Local Ollama model<select id="model"></select></label>
+  </section>
+  <div class="layout">
+    <div class="flow">
+      <ol id="steps"><li>Describe</li><li>Review</li><li>Build &amp; test</li></ol>
+      <section class="panel" id="brief">
+        <div class="bar top">English request<span class="spacer"></span><button id="sample" class="quiet">Use example</button></div>
+        <div class="inside">
+          <textarea id="request" aria-label="English request" maxlength="2000" rows="6">Build a vending machine selling Water at 75 cents with 2 bottles and Tea at 125 cents with 1 can. Take quarters and dollar coins. Hold credit for underpayment, refund when sold out. Return change, allow cancellation and refund jams.</textarea>
+          <p>Supports up to four products and six coin denominations. Add prices, quantities and failure rules to your request.</p>
+          <div class="actions"><button class="primary" id="draft">Draft specification →</button></div>
+        </div>
+      </section>
+      <section class="panel" id="configuration" hidden>
+        <div class="bar top">Proposed specification<span class="spacer"></span><button id="rewrite" class="quiet">Edit request</button></div>
+        <div class="inside">
+          <details><summary>Original request</summary><p id="original"></p></details>
+          <p id="partial" hidden>The model flagged unsupported requirements. Check the scope before proceeding.</p>
+          <div class="product labels"><span>Product</span><span>Price (¢)</span><span>Stock</span></div>
+          <div id="products"></div>
+          <button id="addProduct" class="quiet">+ Add product</button>
+          <label>Coins in cents, separated by commas<input id="coins" type="text" autocomplete="off"></label>
+          <div class="policies">
+            <label>Insufficient credit<select id="short"><option value="hold">Keep credit</option><option value="refund">Full refund</option></select></label>
+            <label>Sold out<select id="empty"><option value="refund">Full refund</option><option value="hold">Keep credit</option></select></label>
+          </div>
+          <p>Sales dispense one item and return exact change. Cancellation and jams return all credit. A jam takes priority over other checks.</p>
+          <div class="actions"><button id="review" class="primary">Review contract →</button></div>
+          <div id="reviewed" hidden>
+            <div class="advice"><strong>Adversarial review · AI suggestion</strong><p id="concern"></p><p id="challenge"></p></div>
+            <details><summary>Inspect the AnTT contract before approval</summary><pre id="specSource"></pre></details>
+            <p>Approval locks the settings above. The engineer can choose expressions and proof tactics within the vending template. Only the modeled rules are checked.</p>
+            <div class="actions"><button class="primary" id="build">Approve &amp; build</button></div>
+          </div>
+        </div>
+      </section>
+      <section class="panel" id="built" hidden>
+        <div class="bar top"><span class="badge verified">AnTT verified</span><span class="spacer"></span><button class="quiet" id="edit">Revise specification</button></div>
+        <div class="inside">
+          <h2>Machine ready</h2><p id="verdict"></p>
+          <div id="numbers"></div>
+          <div class="accounting" id="equation"></div>
+          <div class="actions"><button id="probe">Run reviewer test</button><button id="reset">Reset machine</button></div>
+          <div id="log" aria-live="polite"></div>
+          <details open><summary>Try a broken implementation</summary>
+            <p>Change a copy of the machine and check it against the same contract.</p>
+            <div class="actions"><select id="fault" aria-label="Introduce fault"><option value="jam">Keep money during a jam</option><option value="change">Withhold change</option><option value="stock">Never decrement stock</option></select>
+              <button id="break">Check fault</button></div><div id="faultResult"></div>
+          </details>
+          <details><summary>Generated source and proofs</summary><pre id="source"></pre></details>
+          <button id="download">Export verified project ↓</button>
+        </div>
+      </section>
+      <div id="status" role="status"></div>
+      <details id="attempts" hidden><summary>Engineer attempts</summary><pre id="attemptText"></pre></details>
+    </div>
+    <aside>
+      <div class="machine">
+        <div class="bar"><span class="badge" id="badge">Example</span><span class="spacer"></span><strong>RATTLE <i>01</i></strong></div>
+        <div class="window"><div id="slots"></div></div>
+        <div class="screen"><div><small>CREDIT</small><strong id="credit">$0.00</strong></div><div id="display">Awaiting specification</div></div>
+        <div class="bar insert"><span>INSERT COIN</span><span class="spacer"></span><div id="coinButtons"></div></div>
+        <div class="bar"><label class="jam"><input id="jam" type="checkbox"> Jam next selection</label><span class="spacer"></span><button id="cancel">Cancel &amp; refund</button></div>
+        <div class="tray" id="tray">Collection tray</div>
+      </div>
+      <p class="hint">The simulator replays up to 50 actions in AnTT. Refreshing clears your session.</p>
+    </aside>
+  </div>
+  <footer>Proofs assume atomic actions, accurate jam signals and unlimited exact change. Hardware, persistence and the English interpretation remain outside the proof.</footer>
+</main>
+</body></html>

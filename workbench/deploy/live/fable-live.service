@@ -1,0 +1,35 @@
+[Unit]
+Description=Fable experimental verification service
+Requires=user@UID_NUMBER.service
+After=user@UID_NUMBER.service
+StartLimitIntervalSec=120
+StartLimitBurst=4
+
+[Service]
+Type=exec
+User=fable-live
+Group=fable-live
+Environment=XDG_RUNTIME_DIR=/run/user/UID_NUMBER
+RuntimeDirectory=fable-live
+RuntimeDirectoryMode=0711
+ExecStartPre=+/usr/bin/install -d -o fable-live -g www-data -m 2710 /run/fable-live/gateway
+ExecStart=/bin/bash /opt/fable-live/app/run-staging.sh /run/fable-live/gateway
+Restart=always
+RestartSec=3
+TimeoutStopSec=10
+KillMode=control-group
+UMask=0077
+NoNewPrivileges=yes
+PrivateTmp=yes
+# Hide home directories while retaining the service user's systemd scope socket.
+ProtectHome=tmpfs
+BindReadOnlyPaths=/run/user/UID_NUMBER
+ProtectSystem=full
+IPAddressDeny=any
+MemoryMax=192M
+MemorySwapMax=0
+TasksMax=64
+CPUQuota=25%
+
+[Install]
+WantedBy=multi-user.target

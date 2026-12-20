@@ -1,0 +1,32 @@
+from Prim.Native.Nat use ℕ, ◌+◌, ◌-◌, ◌≤◌, ◌<◌
+from native.Bool use leb
+from std.Bool use Bool, cond, false, true
+from std.Path use refl, ◌≡◌
+
+-- Entries are whole cents. The last field says whether the entry was accepted.
+deposit : ℕ → ℕ → ℕ × Bool
+deposit balance amount = (balance + amount, true)
+
+deposit_correct : (balance amount : ℕ) →
+    deposit balance amount ≡ (balance + amount, true)
+unfolding deposit
+deposit_correct balance amount = refl
+
+withdraw : ℕ → ℕ → ℕ × Bool
+withdraw balance amount = cond (leb amount balance) (balance - amount, true) (balance, false)
+
+withdraw_correct : (balance amount : ℕ) →
+    (amount ≤ balance → withdraw balance amount ≡ (balance - amount, true))
+    × (balance < amount → withdraw balance amount ≡ (balance, false))
+unfolding withdraw
+withdraw_correct balance amount = (grind, grind)
+
+pub transfer : ℕ → ℕ → ℕ → ℕ × ℕ × Bool
+transfer sender receiver amount = cond (leb amount sender) (sender - amount, receiver + amount, true) (sender, receiver, false)
+
+pub correct : (sender receiver amount : ℕ) →
+    (amount ≤ sender → transfer sender receiver amount ≡ (sender - amount, receiver + amount, true))
+    × (sender < amount → transfer sender receiver amount ≡ (sender, receiver, false))
+    × ((transfer sender receiver amount).0 + (transfer sender receiver amount).1 ≡ sender + receiver)
+unfolding transfer
+correct sender receiver amount = (grind, grind, grind)

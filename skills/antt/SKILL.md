@@ -13,7 +13,11 @@ AnTT is a proof checker: dependent types, Agda-like syntax, a cubical core. A pr
 `antt-project.json`, beside a folder `src/` whose root module is `src/Lib.antt`:
 
 ```json
-{"name": "demo", "mounts": {"std": "ANTT/lib", "native": "ANTT/lib/native"}, "native-extensions": ["nat"]}
+{
+  "name": "demo",
+  "mounts": { "std": "ANTT/lib", "native": "ANTT/lib/native" },
+  "native-extensions": ["nat"]
+}
 ```
 
 A file is a module only if its parent names it: `pub mod Foo` in `src/Lib.antt` makes `src/Foo.antt` the module `demo.Foo`. A sibling is imported through the library's name, `from demo.Foo use f`, and sees only what is `pub`. `omega` and `grind` need the extension `nat`.
@@ -126,47 +130,47 @@ A definition does not compute for its users, not even in its own file. `twice 2 
 
 ## Two kinds of ℕ
 
-| | native, `Prim.Native.Nat` | unary, `std.Nat` |
-|---|---|---|
-| use it for | programs, arithmetic, large numerals | types of `std` that count in it |
-| `omega` and `grind` arithmetic | yes | no |
-| computes | closed terms: `2 * 3 + 1 ≡ 7` by `refl` | `n + 0` and `n + suc m`; not `0 + n` |
-| stuck | `n + 0`, `n + 1`, `suc m + n` | large numerals are slow |
-| laws | `native.Nat`, `native.Numerals`, `native.Bits` | `std.Nat` |
-| `length`, `take`, `drop` | `native.List`, with the sets `lengths`, `elements` | `std.List` |
+|                                | native, `Prim.Native.Nat`                          | unary, `std.Nat`                     |
+| ------------------------------ | -------------------------------------------------- | ------------------------------------ |
+| use it for                     | programs, arithmetic, large numerals               | types of `std` that count in it      |
+| `omega` and `grind` arithmetic | yes                                                | no                                   |
+| computes                       | closed terms: `2 * 3 + 1 ≡ 7` by `refl`            | `n + 0` and `n + suc m`; not `0 + n` |
+| stuck                          | `n + 0`, `n + 1`, `suc m + n`                      | large numerals are slow              |
+| laws                           | `native.Nat`, `native.Numerals`, `native.Bits`     | `std.Nat`                            |
+| `length`, `take`, `drop`       | `native.List`, with the sets `lengths`, `elements` | `std.List`                           |
 
 Prefer the native one. Match on `zero` and `suc n` in both. Write an index as `suc n`, never `n + 1`. `n < m` is `suc n ≤ m`. Subtraction stops at 0, and `n / 0` is 0. Decide with `dec_le`, `dec_lt`, `ℕ_discrete` (`native.Decide`), or test with `leb`, `ltb`, `eqb` (`native.Bool`).
 
 ## Habits to drop
 
-| Lean or Agda | AnTT |
-|---|---|
-| `by omega`, `by simp [a, b]` | `omega`, `simp (a, b)`; the list is all that `simp` uses |
-| `rw [a, ← b]; t`, `rw [a] at h` | `rw (a, ← b) t`, `rw a at h` (a term); `rw a` ends in `refl` |
-| `sorry`, `{!!}` | `?name`; `_` is no hole, it asks AnTT to infer |
-| `a+b`, `[1, 2]` | `a + b`, `[ 1, 2 ]`; without spaces `a+b` is one name, and `[1` is a `Parse` error |
-| `->`, `∀ x`, `fun x => e`, `λ x → e` | `→`, `(x : A) → B`, `λ x. e` |
-| `_+_`, `import`, `open import` | `◌+◌`; `from M use a, ◌+◌`; operators, `refl` and constructors are imported too |
-| `Prop`, `Set`, `Type`, `Type u` | `Type 0`, `Type ℓ`; no cumulativity |
-| `=`, `rfl`, `symm`, `trans`, `cong`, `funext` | `≡`, `refl`, `sym`, `p ∙ q`, `ap f p`, `fun_ext` (`std.Path`) |
-| `∧`, `Σ`, `∃`, `∨`, `True` | `×`, `(x : A) × P x`, that or `∥ ((x : A) × P x) ∥₁`, `⊎` or truncated `∨₁`, `Unit {0}` |
-| `>`, `≥`, `≠`, `∘`, `id` | `b < a`, `b ≤ a`, `≢` (`std.Logic`), a `λ` |
-| `p.1`, `fst`, `⟨a, b, c⟩` | `p.0`; `(a, b, c)`, nested exactly as the type is |
-| `f {ℕ}`, `@f` | `f {A = ℕ}`; bare braces hold levels, `f {0}` |
-| `[Monoid A]`, `instance` | a record, `⦃m : Monoid A⦄`, `instance abbrev nat_add : Monoid ℕ` |
-| `(e : T)` | `let x : T = e in …` |
-| `match`, `with`, `cases` | clauses, or `elim e [ p ↦ a \| q ↦ b ]` |
-| `if c then a else b` | `cond c a b` (`std.Bool`), `ite d a b` for a `Dec` |
-| pattern `0`, `n + 1`, `n@(suc m)`, `.x` | `zero`, `suc n`; no as-patterns or dot patterns |
-| absurd pattern `()` | `f i = elim i [ ]`, or `absurd h` for `h : ⊥` |
-| matching `refl`, `subst h` | `rw p t`, `subst P p x`, `path_j` |
-| `f {A : Type 0} : A → A` | `f : {A : Type 0} → A → A`; only levels follow the name |
-| `elim f x [ … ]`, two scrutinees | `elim (f x) [ … ]`; one scrutinee, so use a helper with clauses for two |
-| `data pub T`, use before definition | `pub data T`, `abbrev pub f`; a name is visible only below its declaration |
-| `variable`, `section` | `mod _ {A : Type 0} (f : A → A) where`, indented |
-| `termination_by` | structural recursion only: add fuel, or `WellFounded.fix` |
-| `example`, `theorem`, `def` | a named signature, then clauses |
-| `postulate` | `axiom`, refused unless the project lists it under `"axioms"` |
+| Lean or Agda                                  | AnTT                                                                                    |
+| --------------------------------------------- | --------------------------------------------------------------------------------------- |
+| `by omega`, `by simp [a, b]`                  | `omega`, `simp (a, b)`; the list is all that `simp` uses                                |
+| `rw [a, ← b]; t`, `rw [a] at h`               | `rw (a, ← b) t`, `rw a at h` (a term); `rw a` ends in `refl`                            |
+| `sorry`, `{!!}`                               | `?name`; `_` is no hole, it asks AnTT to infer                                          |
+| `a+b`, `[1, 2]`                               | `a + b`, `[ 1, 2 ]`; without spaces `a+b` is one name, and `[1` is a `Parse` error      |
+| `->`, `∀ x`, `fun x => e`, `λ x → e`          | `→`, `(x : A) → B`, `λ x. e`                                                            |
+| `_+_`, `import`, `open import`                | `◌+◌`; `from M use a, ◌+◌`; operators, `refl` and constructors are imported too         |
+| `Prop`, `Set`, `Type`, `Type u`               | `Type 0`, `Type ℓ`; no cumulativity                                                     |
+| `=`, `rfl`, `symm`, `trans`, `cong`, `funext` | `≡`, `refl`, `sym`, `p ∙ q`, `ap f p`, `fun_ext` (`std.Path`)                           |
+| `∧`, `Σ`, `∃`, `∨`, `True`                    | `×`, `(x : A) × P x`, that or `∥ ((x : A) × P x) ∥₁`, `⊎` or truncated `∨₁`, `Unit {0}` |
+| `>`, `≥`, `≠`, `∘`, `id`                      | `b < a`, `b ≤ a`, `≢` (`std.Logic`), a `λ`                                              |
+| `p.1`, `fst`, `⟨a, b, c⟩`                     | `p.0`; `(a, b, c)`, nested exactly as the type is                                       |
+| `f {ℕ}`, `@f`                                 | `f {A = ℕ}`; bare braces hold levels, `f {0}`                                           |
+| `[Monoid A]`, `instance`                      | a record, `⦃m : Monoid A⦄`, `instance abbrev nat_add : Monoid ℕ`                        |
+| `(e : T)`                                     | `let x : T = e in …`                                                                    |
+| `match`, `with`, `cases`                      | clauses, or `elim e [ p ↦ a \| q ↦ b ]`                                                 |
+| `if c then a else b`                          | `cond c a b` (`std.Bool`), `ite d a b` for a `Dec`                                      |
+| pattern `0`, `n + 1`, `n@(suc m)`, `.x`       | `zero`, `suc n`; no as-patterns or dot patterns                                         |
+| absurd pattern `()`                           | `f i = elim i [ ]`, or `absurd h` for `h : ⊥`                                           |
+| matching `refl`, `subst h`                    | `rw p t`, `subst P p x`, `path_j`                                                       |
+| `f {A : Type 0} : A → A`                      | `f : {A : Type 0} → A → A`; only levels follow the name                                 |
+| `elim f x [ … ]`, two scrutinees              | `elim (f x) [ … ]`; one scrutinee, so use a helper with clauses for two                 |
+| `data pub T`, use before definition           | `pub data T`, `abbrev pub f`; a name is visible only below its declaration              |
+| `variable`, `section`                         | `mod _ {A : Type 0} (f : A → A) where`, indented                                        |
+| `termination_by`                              | structural recursion only: add fuel, or `WellFounded.fix`                               |
+| `example`, `theorem`, `def`                   | a named signature, then clauses                                                         |
+| `postulate`                                   | `axiom`, refused unless the project lists it under `"axioms"`                           |
 
 Slips that AnTT may accept with another meaning:
 
@@ -180,20 +184,20 @@ Slips that AnTT may accept with another meaning:
 
 Each takes a list `(lemma, h x)`. `omega`, `grind`, `grind_qf`, `cc`, `search` and `hlevel` also read the hypotheses in scope, and `only (…)` keeps those out. `rw`, `simp` and `grw` go by their list alone, and take no `only`. As an argument, put a call with a list in parentheses: `f (omega h) x`.
 
-| goal | call |
-|---|---|
-| order or equation of native numbers, linear or after multiplying out | `omega` |
-| any goal from clashing numbers | `absurd omega` |
-| numbers with equations, functions, cases, `%`, products | `grind`; lemmas are listed bare |
-| code that branches on `Bool`, enums, `Option` | `grind_qf`, under `unfolding`; lemmas with their arguments |
-| a test as a fact, `ltb a b ≡ true` | `grind` |
-| `a ≡ b` from equations; constructors apart or injective | `cc` |
-| rewrite once, or until nothing fits | `rw L t`, `simp L t` |
-| apply lemmas backward; a record of easy facts | `search L` |
-| `IsProp T`, `IsSet T`, `Discrete T` | `hlevel`, `hlevel le_prop` (`native.Bridge`) |
-| rewrite under `≤` | `grw (le_trans, h) t` |
-| several tries | `first_of (assumption, omega)`, cheap calls first |
-| ring, field, linarith | functions of `lib/solver`; see the last section of `lib/README.md` |
+| goal                                                                 | call                                                               |
+| -------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| order or equation of native numbers, linear or after multiplying out | `omega`                                                            |
+| any goal from clashing numbers                                       | `absurd omega`                                                     |
+| numbers with equations, functions, cases, `%`, products              | `grind`; lemmas are listed bare                                    |
+| code that branches on `Bool`, enums, `Option`                        | `grind_qf`, under `unfolding`; lemmas with their arguments         |
+| a test as a fact, `ltb a b ≡ true`                                   | `grind`                                                            |
+| `a ≡ b` from equations; constructors apart or injective              | `cc`                                                               |
+| rewrite once, or until nothing fits                                  | `rw L t`, `simp L t`                                               |
+| apply lemmas backward; a record of easy facts                        | `search L`                                                         |
+| `IsProp T`, `IsSet T`, `Discrete T`                                  | `hlevel`, `hlevel le_prop` (`native.Bridge`)                       |
+| rewrite under `≤`                                                    | `grw (le_trans, h) t`                                              |
+| several tries                                                        | `first_of (assumption, omega)`, cheap calls first                  |
+| ring, field, linarith                                                | functions of `lib/solver`; see the last section of `lib/README.md` |
 
 Try `omega`, then `grind`, before a proof by hand. In an induction, split by clauses and list the recursive call. "The goal does not follow" comes with values that break it: look there for the missing fact. `omega` treats `f (i + 1)` and `f (suc i)` as two unknowns; `grind` or `ap f omega` joins them. If `simp` rewrites too much in an induction step, use `rw` with the same list and leave out commutativity. To rewrite one occurrence, write `ap (λ x. …) p`.
 
@@ -210,23 +214,23 @@ Names follow Lean's, respelled: snake case, and a dash between two names. So `ad
 
 ## Common errors
 
-| message | fix |
-|---|---|
-| "does not unfold here" | add the `unfolding` line that it names; in a signature, make it `abbrev` |
-| `TypeMismatch` at native `n + 1` or `n + 0` | `omega`, or `simp unary_clauses t` (`native.Numerals`) |
-| expected `ℕ`, found `std.Nat.ℕ` | the two kinds are mixed: take the function or lemma from `native` |
-| `unsolved ?k` | write what "to decide it" shows: `f {x = e}`, or the term for `_` |
+| message                                                 | fix                                                                                                          |
+| ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| "does not unfold here"                                  | add the `unfolding` line that it names; in a signature, make it `abbrev`                                     |
+| `TypeMismatch` at native `n + 1` or `n + 0`             | `omega`, or `simp unary_clauses t` (`native.Numerals`)                                                       |
+| expected `ℕ`, found `std.Nat.ℕ`                         | the two kinds are mixed: take the function or lemma from `native`                                            |
+| `unsolved ?k`                                           | write what "to decide it" shows: `f {x = e}`, or the term for `_`                                            |
 | `CannotInfer`, `ExpectedRecord`, `ExpectedFunctionType` | a numeral, tuple, `λ`, `elim` or tactic has no type: use a typed `let`, `zero` for `0`, or `◌≡◌ {A = ℕ} 1 1` |
-| a tactic's goal "is not yet determined" | write the `_` or implicit around the call; a tactic never chooses it |
-| `ImplicitNotDetermined` | make the argument explicit |
-| "(not in scope)" in a context | bind it on the left: `f {A} ⦃m⦄ x = …` |
-| `ConstructorOfWrongType` at `refl` | import `refl` from `std.Path` |
-| `NotStructural` | recurse on a part of the pattern, written in the call and not through a `let` |
-| `MissingCases` | paste the clause that it prints |
-| `IndexEquationNotSolved` | write `suc n` for `n + 1`; else make the index a variable and pass an equation |
-| `RewriteNoOccurrence` | look at the goal with `?`; reorder the list, give arguments, or unfold |
-| `Scope`: private in a `pub` signature | mark the type, and a record's fields, `pub` |
-| `DependsOnUnadmitted` | fix the declaration that it names |
+| a tactic's goal "is not yet determined"                 | write the `_` or implicit around the call; a tactic never chooses it                                         |
+| `ImplicitNotDetermined`                                 | make the argument explicit                                                                                   |
+| "(not in scope)" in a context                           | bind it on the left: `f {A} ⦃m⦄ x = …`                                                                       |
+| `ConstructorOfWrongType` at `refl`                      | import `refl` from `std.Path`                                                                                |
+| `NotStructural`                                         | recurse on a part of the pattern, written in the call and not through a `let`                                |
+| `MissingCases`                                          | paste the clause that it prints                                                                              |
+| `IndexEquationNotSolved`                                | write `suc n` for `n + 1`; else make the index a variable and pass an equation                               |
+| `RewriteNoOccurrence`                                   | look at the goal with `?`; reorder the list, give arguments, or unfold                                       |
+| `Scope`: private in a `pub` signature                   | mark the type, and a record's fields, `pub`                                                                  |
+| `DependsOnUnadmitted`                                   | fix the declaration that it names                                                                            |
 
 A `where` helper needs a signature, takes no `unfolding` line or `abbrev`, and cannot call the function above it: pass the recursive call in.
 
@@ -245,14 +249,14 @@ A `where` helper needs a signature, takes no `unfolding` line or `abbrev`, and c
 
 Search by heading, `rg -n '^#' docs/primer*.md`, and read only that section.
 
-| for | open |
-|---|---|
-| syntax, implicits, classes, records, `data`, modules | `docs/primer.md` §4, then `docs/primer-language.md` |
-| goals, holes, an error's exact meaning | `docs/primer.md` §2, `docs/primer-goals.md` |
-| what a tactic reads and why it refused | `docs/primer-tactics.md` |
-| paths, `IsProp`, `IsSet`, truncations | `docs/primer.md` §5 |
-| arithmetic, bits, bytes, native lists | `docs/primer.md` §6.3, §6.4, §6.10; `lib/native/src/OmegaExamples.antt` |
-| squares, `hcom`, higher inductive types | `docs/primer-cubes.md` |
-| slow checks | `docs/slow-checks.md`, `docs/primer-pitfalls.md` |
-| checked examples to copy | `docs/primer/src/Snippets.antt`, `Toy.antt` |
-| what a verdict means | `docs/what-accepted-says.md` |
+| for                                                  | open                                                                    |
+| ---------------------------------------------------- | ----------------------------------------------------------------------- |
+| syntax, implicits, classes, records, `data`, modules | `docs/primer.md` §4, then `docs/primer-language.md`                     |
+| goals, holes, an error's exact meaning               | `docs/primer.md` §2, `docs/primer-goals.md`                             |
+| what a tactic reads and why it refused               | `docs/primer-tactics.md`                                                |
+| paths, `IsProp`, `IsSet`, truncations                | `docs/primer.md` §5                                                     |
+| arithmetic, bits, bytes, native lists                | `docs/primer.md` §6.3, §6.4, §6.10; `lib/native/src/OmegaExamples.antt` |
+| squares, `hcom`, higher inductive types              | `docs/primer-cubes.md`                                                  |
+| slow checks                                          | `docs/slow-checks.md`, `docs/primer-pitfalls.md`                        |
+| checked examples to copy                             | `docs/primer/src/Snippets.antt`, `Toy.antt`                             |
+| what a verdict means                                 | `docs/what-accepted-says.md`                                            |

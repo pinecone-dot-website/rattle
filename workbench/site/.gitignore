@@ -1,0 +1,6 @@
+.env
+/public/
+/resources/
+.hugo_build.lock
+.DS_Store
+/screenshots/

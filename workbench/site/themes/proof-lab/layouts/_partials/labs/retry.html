@@ -1,0 +1,11 @@
+<label class="field">Payment scenario
+  <select id="scenario">
+    <option value="duplicate">Lost reply · same ID</option>
+    <option value="fresh">New payment · fresh ID</option>
+    <option value="late">Retry a decline after a deposit</option>
+    <option value="conflict">Change the amount · same ID</option>
+  </select>
+</label>
+<p id="prompt"></p>
+{{ partial "labs/banks.html" . }}
+{{ partial "labs/steps.html" . }}

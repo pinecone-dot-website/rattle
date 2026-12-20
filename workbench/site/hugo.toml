@@ -1,0 +1,10 @@
+baseURL = "https://fable-mvp.fyi/"
+locale = "en-US"
+title = "Fable MVP"
+theme = "proof-lab"
+disableKinds = ["taxonomy", "term", "RSS"]
+enableRobotsTXT = true
+
+[params]
+  description = "Explore what mathematical proofs can tell us about AI-written software through four small experiments."
+  image = "/preview.png"

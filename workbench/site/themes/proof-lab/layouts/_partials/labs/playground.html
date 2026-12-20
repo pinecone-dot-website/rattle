@@ -1,0 +1,13 @@
+<p>Eight spaces, one sensor. Move the slider to change the count, then switch the formula. Which version can handle an overfull lot?</p>
+<div class="slider">
+  <label for="used">Cars reported <output for="used" id="value"></output></label>
+  <input type="range" id="used" min="0" max="12" value="3">
+  <div id="spaces" aria-hidden="true"></div>
+  <p id="lot"></p>
+</div>
+<div class="options" role="group" aria-label="Formula for free spaces">
+  <button data-mode="comparison" aria-pressed="true">Capacity + used</button>
+  <button data-mode="checked" aria-pressed="false">Capacity − used</button>
+</div>
+<div class="answer"><div><span>Program result</span><strong id="formula"></strong></div>
+  <div><span>Actual free spaces</span><strong id="free"></strong></div></div>

@@ -1,0 +1,12 @@
+<p>After Ines pays Tomas, he has <b>$55.25</b>. How much can he send back? Drag the amount across his balance.</p>
+<div class="slider">
+  <label for="amount">Tomas sends <output for="amount" id="value"></output></label>
+  <input type="range" id="amount" step="1">
+  <div class="options">
+    <button data-cents="5500">$55.00</button>
+    <button data-cents="5525">Exact balance</button>
+    <button data-cents="5526">1¢ over</button>
+    <button data-cents="5600">$56.00</button>
+  </div>
+</div>
+{{ partial "labs/banks.html" . }}

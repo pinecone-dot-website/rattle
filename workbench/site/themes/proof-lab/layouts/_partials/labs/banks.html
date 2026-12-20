@@ -1,0 +1,14 @@
+<div class="banks">
+  {{ range slice "reference" "control" }}
+    <section class="bank" id="{{ . }}">
+      <h3>{{ if eq . "reference" }}Verified bank{{ else }}Faulty bank{{ end }}</h3>
+      <div class="balances">
+        <span>Ines<strong class="ines"></strong></span>
+        <span>Tomas<strong class="tomas"></strong></span>
+      </div>
+      <div class="bar" aria-hidden="true"><div></div></div>
+      <div class="subtotal">Total <b></b></div>
+      <p class="outcome"></p>
+    </section>
+  {{ end }}
+</div>

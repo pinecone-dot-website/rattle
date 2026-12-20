@@ -21,10 +21,10 @@ counters! { next_small: u8, 255; next_large: u16, 65535; }
 
 AnTT parses the text as it is written, and each `$name` in it is a variable that a `let` binds around the term. So it has to be a whole name, with spaces around it, and can't be in a case's pattern. A binder of that name hides it. Its argument is one of these:
 
-| Argument | Value |
-|---|---|
-| `255`, `0xff` | That `ℕ`. It can't have a sign or a suffix. |
-| `true`, `false` | That `Bool` |
+| Argument             | Value                                                               |
+| -------------------- | ------------------------------------------------------------------- |
+| `255`, `0xff`        | That `ℕ`. It can't have a sign or a suffix.                         |
+| `true`, `false`      | That `Bool`                                                         |
 | `specs::Order::Less` | That public item of the crate's `specs/`, by its modules' own names |
 
 An item with implicit arguments, or a constructor that shares its name, needs a definition of its own first. The text can't have a repetition. Its comments have to balance their brackets, and a `$name` in one counts as a use.

@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  {{ $title := printf "%s · %s" .Title site.Title }}
+  {{ if .IsHome }}{{ $title = "Fable MVP · Software verification lab" }}{{ end }}
+  {{ $description := .Description | default site.Params.description }}
+  {{ $image := .Params.image | default site.Params.image | absURL }}
+  <title>{{ $title }}</title>
+  <meta name="description" content="{{ $description }}">
+  <link rel="canonical" href="{{ .Permalink }}">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="{{ $title }}">
+  <meta property="og:url" content="{{ .Permalink }}">
+  <meta property="og:description" content="{{ $description }}">
+  <meta property="og:image" content="{{ $image }}">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="{{ $title }}">
+  <meta name="twitter:description" content="{{ $description }}">
+  <meta name="twitter:image" content="{{ $image }}">
+  <link rel="icon" type="image/svg+xml" href="/mark.svg">
+  {{ $style := resources.Get "main.css" | minify | fingerprint }}
+  <link rel="stylesheet" href="{{ $style.RelPermalink }}">
+  {{ if .Params.experiment }}
+    {{ $css := resources.Get "labs/lab.css" | minify | fingerprint }}
+    <link rel="stylesheet" href="{{ $css.RelPermalink }}">
+    {{ if in (slice "staging" "live") hugo.Environment }}
+      {{ $live := resources.Get "labs/live.css" | minify | fingerprint }}
+      <link rel="stylesheet" href="{{ $live.RelPermalink }}">
+    {{ end }}
+  {{ end }}
+</head>
+<body>
+  <a href="#main" class="skip">Skip to content</a>
+  <header class="wrap">
+    <a class="brand" href="/"><img src="/mark.svg" alt="" width="36" height="36">Fable MVP</a>
+    <nav aria-label="Main">
+      <a href="/experiments/" {{ if eq .Section "experiments" }}aria-current="true"{{ end }}>Experiments</a>
+      <a href="/how-it-works/" {{ if eq .RelPermalink "/how-it-works/" }}aria-current="page"{{ end }}>How it works</a>
+    </nav>
+  </header>
+  <main id="main" class="wrap">{{ block "main" . }}{{ end }}</main>
+  <footer class="wrap">
+    <span>Fable MVP <span class="divider">/</span> Independent research lab</span>
+    <a href="https://github.com/anthropics/rattle/tree/main/antt">AnTT on GitHub <span aria-hidden="true">↗</span></a>
+  </footer>
+</body>
+</html>

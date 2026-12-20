@@ -1,0 +1,56 @@
+{{ $id := .Params.experiment }}
+{{ $record := index hugo.Data.recordings $id }}
+{{ if not $record }}{{ errorf "Missing %s recording. Run python3 workbench/record.py" $id }}{{ end }}
+<div class="demo">
+  <section hidden class="lab" id="lab" aria-label="Interactive example" data-recording="{{ $record.data | jsonify }}">
+    <div class="lab-top">
+      <strong>Try it</strong>
+      <span class="stamp">Recorded example</span>
+    </div>
+    {{ partial (printf "labs/%s.html" $id) . }}
+    <p id="note" role="status" aria-atomic="true"></p>
+    {{ if in (slice "retry" "factory") $id }}
+      <div class="challenge" id="prediction" hidden>
+        <strong>Predict the next step</strong>
+        <p id="question"></p>
+        <div class="options" role="group" aria-labelledby="question">
+          <button type="button"></button>
+          <button type="button"></button>
+        </div>
+      </div>
+    {{ end }}
+  </section>
+  {{ if in (slice "staging" "live") hugo.Environment }}{{ partial "labs/live.html" $id }}{{ end }}
+  <details class="proofs">
+    <summary>Inspect the mathematics</summary>
+    <p>In AnTT, <code>:</code> introduces a type or a claim, <code>=</code> gives its definition or proof, and <code>≡</code> says two values must be equal. AnTT ignores comments starting with <code>--</code>.</p>
+    {{ if eq $id "retry" }}
+      <p>Look for <code>retry_same</code> and <code>delayed_retry</code>. The reference bank remembers the first answer. The comparison bank is a deliberately faulty Python simulation.</p>
+    {{ else if eq $id "ledger" }}
+      <p>In <code>correct</code>, the first two clauses cover approval and decline. The third protects the combined balance. A transfer without the funds check fails this contract.</p>
+    {{ else if eq $id "playground" }}
+      <p>The rule <code>correct</code> must hold for all inputs. The plus version fails even though it gives the right answer when the lot is empty.</p>
+    {{ else }}
+      <p>Compare the two <code>short</code> rules. Both policies have proofs. Under each one, <code>history_cash</code> accounts for every cent. The three rejected attempts change individual branches of the first machine.</p>
+    {{ end }}
+    <label class="notes-switch"><input type="checkbox" checked> Show walkthrough comments</label>
+    {{ range $record.proofs }}
+      <details class="model">
+        <summary>{{ .title }} <span>{{ with .count }}Checked · {{ . }} declarations{{ else }}Rejected{{ with .failed }} · {{ . }}{{ end }}{{ end }}</span></summary>
+        <pre tabindex="0"><code>{{ partial "labs/annotated.html" (dict "lab" $id "model" .) }}</code></pre>
+      </details>
+    {{ end }}
+    <p class="revision">Model revision {{ $record.revision }} · AnTT · Cache disabled</p>
+  </details>
+</div>
+{{ $base := resources.Get "labs/common.js" }}
+{{ $lab := resources.Get (printf "labs/%s.js" $id) }}
+{{ $parts := slice $base $lab }}
+{{ if in (slice "staging" "live") hugo.Environment }}
+  {{ if in (slice "playground" "ledger") $id }}
+    {{ $parts = $parts | append (resources.Get "labs/challenge.js") }}
+  {{ end }}
+  {{ $parts = $parts | append (resources.Get "labs/live.js") }}
+{{ end }}
+{{ $script := $parts | resources.Concat (printf "%s.js" $id) | minify | fingerprint }}
+<script defer src="{{ $script.RelPermalink }}"></script>

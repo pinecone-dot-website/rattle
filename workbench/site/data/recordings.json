@@ -1,0 +1,1540 @@
+{
+  "retry": {
+    "revision": "1ec2869fd",
+    "data": {
+      "cases": {
+        "duplicate": {
+          "requests": [
+            {
+              "id": 1,
+              "side": 0,
+              "cents": 2525
+            },
+            {
+              "id": 1,
+              "side": 0,
+              "cents": 2525
+            }
+          ],
+          "checked": [
+            [
+              9525,
+              5525,
+              1
+            ],
+            [
+              9525,
+              5525,
+              1
+            ]
+          ],
+          "comparison": [
+            [
+              9525,
+              5525,
+              1
+            ],
+            [
+              7000,
+              8050,
+              1
+            ]
+          ]
+        },
+        "late": {
+          "requests": [
+            {
+              "id": 1,
+              "side": 1,
+              "cents": 5000
+            },
+            {
+              "id": 2,
+              "side": 0,
+              "cents": 2525
+            },
+            {
+              "id": 1,
+              "side": 1,
+              "cents": 5000
+            }
+          ],
+          "checked": [
+            [
+              12050,
+              3000,
+              0
+            ],
+            [
+              9525,
+              5525,
+              1
+            ],
+            [
+              9525,
+              5525,
+              0
+            ]
+          ],
+          "comparison": [
+            [
+              12050,
+              3000,
+              0
+            ],
+            [
+              9525,
+              5525,
+              1
+            ],
+            [
+              14525,
+              525,
+              1
+            ]
+          ]
+        },
+        "conflict": {
+          "requests": [
+            {
+              "id": 1,
+              "side": 0,
+              "cents": 2525
+            },
+            {
+              "id": 1,
+              "side": 0,
+              "cents": 2526
+            }
+          ],
+          "checked": [
+            [
+              9525,
+              5525,
+              1
+            ],
+            [
+              9525,
+              5525,
+              2
+            ]
+          ],
+          "comparison": [
+            [
+              9525,
+              5525,
+              1
+            ],
+            [
+              9525,
+              5525,
+              1
+            ]
+          ]
+        },
+        "fresh": {
+          "requests": [
+            {
+              "id": 1,
+              "side": 0,
+              "cents": 2525
+            },
+            {
+              "id": 2,
+              "side": 0,
+              "cents": 2525
+            }
+          ],
+          "checked": [
+            [
+              9525,
+              5525,
+              1
+            ],
+            [
+              7000,
+              8050,
+              1
+            ]
+          ],
+          "comparison": [
+            [
+              9525,
+              5525,
+              1
+            ],
+            [
+              7000,
+              8050,
+              1
+            ]
+          ]
+        }
+      },
+      "opening": [
+        12050,
+        3000
+      ],
+      "outcomes": [
+        "Declined",
+        "Approved",
+        "ID conflict"
+      ]
+    },
+    "proofs": [
+      {
+        "title": "Payment receipts",
+        "count": 26,
+        "source": "-- Ordered, atomic deliveries between two distinct accounts. A receipt includes\n-- the direction, amount in cents and original decision (even a decline).\nfrom Prim.Native.Nat use ℕ, ◌+◌\nfrom native.Bool use eqb\nfrom std.Bool use Bool, beq, cond, false, true, ◌&&◌\nfrom std.List use List, [], ◌++◌, ◌∷◌\nfrom std.Option use Option, none, some\nfrom std.Path use refl, ◌∙◌, ◌≡◌\nfrom std.Logic use ◌≢◌, ◌⊎◌\nfrom ledger use transfer, correct\n\nabbrev Request : Type 0\nRequest = ℕ × Bool × ℕ\n\nabbrev Receipt : Type 0\nReceipt = Bool × ℕ × Bool\n\nabbrev State : Type 0\nState = ℕ × ℕ × (ℕ → Option Receipt)\n\nabbrev start : ℕ → ℕ → State\nstart a b = (a, b, λ _. none)\n\n-- false sends from the first account, true from the second.\nabbrev move : Bool → ℕ → ℕ → ℕ → ℕ × ℕ × Bool\nmove false a b n = transfer a b n\nmove true a b n = let r = transfer b a n in (r.1, r.0, r.2)\n\nabbrev first : State → Request → State × Option Bool\nfirst s q =\n    let r = move q.1 s.0 s.1 q.2 in\n    let book = λ (k : ℕ). cond (eqb k q.0) (some (q.1, q.2, r.2)) (s.2 k) in\n    ((r.0, r.1, book), some r.2)\n\n-- none is an ID conflict. A retry reports the original decision, not a new debit.\nabbrev decide : State → Request → Option Receipt → State × Option Bool\ndecide s q none = first s q\ndecide s q (some r) =\n    (s, cond (beq q.1 r.0 && eqb q.2 r.1) (some r.2) none)\n\nabbrev deliver : State → Request → State × Option Bool\ndeliver s q = decide s q (s.2 q.0)\n\nabbrev next : State → Request → State\nnext s q = (deliver s q).0\n\nabbrev total : State → ℕ\ntotal s = s.0 + s.1\n\nmove_total : (dir : Bool) (a b n : ℕ) →\n    (move dir a b n).0 + (move dir a b n).1 ≡ a + b\nmove_total false a b n = (correct a b n).2\nmove_total true a b n = omega (correct b a n).2\n\ndecision_total : (s : State) (q : Request) (prior : Option Receipt) →\n    total (decide s q prior).0 ≡ total s\ndecision_total s q none = move_total q.1 s.0 s.1 q.2\ndecision_total s q (some r) = refl\n\n-- An unseen ID records the decision for exactly this payload.\nrecorded : (s : State) (q : Request) → s.2 q.0 ≡ none →\n    (deliver s q ≡ first s q) ×\n    ((next s q).2 q.0 ≡ some (q.1, q.2, (move q.1 s.0 s.1 q.2).2))\nrecorded s q fresh = (rw fresh, rw fresh grind)\n\nretry_same : (s : State) (q : Request) (ok : Bool) →\n    s.2 q.0 ≡ some (q.1, q.2, ok) → deliver s q ≡ (s, some ok)\nretry_same s q ok known = rw known grind\n\nreject_conflict : (s : State) (q : Request) (r : Receipt) →\n    s.2 q.0 ≡ some r → (q.1 ≢ r.0) ⊎ (q.2 ≢ r.1) → deliver s q ≡ (s, none)\nreject_conflict s q r known different = rw known grind\n\nkeep : (s : State) (q : Request) (k : ℕ) (r : Receipt) →\n    s.2 k ≡ some r → (next s q).2 k ≡ some r\nkeep s q k r known = go (s.2 q.0) refl\n  where\n    go : (p : Option Receipt) → p ≡ s.2 q.0 → (decide s q p).0.2 k ≡ some r\n    go none fresh = grind\n    go (some _) _ = known\n\nabbrev replay : State → List Request → State\nreplay s [] = s\nreplay s (q ∷ qs) = replay (next s q) qs\n\nhistory_total : (s : State) (qs : List Request) → total (replay s qs) ≡ total s\nhistory_total s [] = refl\nhistory_total s (q ∷ qs) = history_total (next s q) qs ∙ decision_total s q (s.2 q.0)\n\nhistory_keeps : (s : State) (qs : List Request) (k : ℕ) (r : Receipt) →\n    s.2 k ≡ some r → (replay s qs).2 k ≡ some r\nhistory_keeps s [] k r known = known\nhistory_keeps s (q ∷ qs) k r known = history_keeps (next s q) qs k r (keep s q k r known)\n\nreplay_append : (s : State) (xs ys : List Request) →\n    replay s (xs ++ ys) ≡ replay (replay s xs) ys\nreplay_append s [] ys = refl\nreplay_append s (q ∷ qs) ys = replay_append (next s q) qs ys\n\n-- After an arbitrary number of intervening requests, the first response\n-- is still returned and neither the balances nor the receipt book changes.\ndelayed_retry : (s : State) (q : Request) (qs : List Request) → s.2 q.0 ≡ none →\n    deliver (replay (next s q) qs) q ≡ (replay (next s q) qs, (deliver s q).1)\ndelayed_retry s q qs fresh =\n    let ok = (move q.1 s.0 s.1 q.2).2 in\n    let kept = history_keeps (next s q) qs q.0 (q.1, q.2, ok) (recorded s q fresh).1 in\n    let answer : (deliver s q).1 ≡ some ok = rw fresh in\n    rw answer (retry_same (replay (next s q) qs) q ok kept)\n\n-- An observable trace. 0 denotes a decline, 1 approval, 2 an ID conflict.\nabbrev code : Option Bool → ℕ\ncode none = 2\ncode (some true) = 1\ncode (some false) = 0\n\nabbrev trace : State → List Request → List (ℕ × ℕ × ℕ)\ntrace s [] = []\ntrace s (q ∷ qs) =\n    let r = deliver s q in (r.0.0, r.0.1, code r.1) ∷ trace r.0 qs\n\n-- Even a conflicting delivery leaves a receipt at this key.\nseen : (s : State) (q : Request) → (r : Receipt) × ((next s q).2 q.0 ≡ some r)\nseen s q = go (s.2 q.0) refl\n  where\n    go : (p : Option Receipt) → p ≡ s.2 q.0 →\n        (r : Receipt) × ((decide s q p).0.2 q.0 ≡ some r)\n    go none _ = ((q.1, q.2, (move q.1 s.0 s.1 q.2).2), grind)\n    go (some r) h = (r, grind)\n\nskip_old : (s : State) (q : Request) (r : Receipt) →\n    s.2 q.0 ≡ some r → next s q ≡ s\nskip_old s q r h = rw h\n\n-- Redelivering a whole batch, even after an unrelated suffix, is a no-op.\nreplay_again : (s : State) (xs ys : List Request) →\n    replay (replay (replay s xs) ys) xs ≡ replay (replay s xs) ys\nreplay_again s [] ys = refl\nreplay_again s (q ∷ qs) ys =\n    let r = seen s q in\n    let kept = history_keeps (replay (next s q) qs) ys q.0 r.0\n          (history_keeps (next s q) qs q.0 r.0 r.1) in\n    let end = replay (replay (next s q) qs) ys in\n    rw (skip_old end q r.0 kept) (replay_again (next s q) qs ys)\n"
+      },
+      {
+        "title": "Imported ledger",
+        "count": 6,
+        "source": "from Prim.Native.Nat use ℕ, ◌+◌, ◌-◌, ◌≤◌, ◌<◌\nfrom native.Bool use leb\nfrom std.Bool use Bool, cond, false, true\nfrom std.Path use refl, ◌≡◌\n\n-- Entries are whole cents. The last field says whether the entry was accepted.\ndeposit : ℕ → ℕ → ℕ × Bool\ndeposit balance amount = (balance + amount, true)\n\ndeposit_correct : (balance amount : ℕ) →\n    deposit balance amount ≡ (balance + amount, true)\nunfolding deposit\ndeposit_correct balance amount = refl\n\nwithdraw : ℕ → ℕ → ℕ × Bool\nwithdraw balance amount = cond (leb amount balance) (balance - amount, true) (balance, false)\n\nwithdraw_correct : (balance amount : ℕ) →\n    (amount ≤ balance → withdraw balance amount ≡ (balance - amount, true))\n    × (balance < amount → withdraw balance amount ≡ (balance, false))\nunfolding withdraw\nwithdraw_correct balance amount = (grind, grind)\n\npub transfer : ℕ → ℕ → ℕ → ℕ × ℕ × Bool\ntransfer sender receiver amount = cond (leb amount sender) (sender - amount, receiver + amount, true) (sender, receiver, false)\n\npub correct : (sender receiver amount : ℕ) →\n    (amount ≤ sender → transfer sender receiver amount ≡ (sender - amount, receiver + amount, true))\n    × (sender < amount → transfer sender receiver amount ≡ (sender, receiver, false))\n    × ((transfer sender receiver amount).0 + (transfer sender receiver amount).1 ≡ sender + receiver)\nunfolding transfer\ncorrect sender receiver amount = (grind, grind, grind)\n"
+      }
+    ]
+  },
+  "ledger": {
+    "revision": "1ec2869fd",
+    "data": {
+      "checked": [
+        [
+          25,
+          15025,
+          true
+        ],
+        [
+          24,
+          15026,
+          true
+        ],
+        [
+          23,
+          15027,
+          true
+        ],
+        [
+          22,
+          15028,
+          true
+        ],
+        [
+          21,
+          15029,
+          true
+        ],
+        [
+          20,
+          15030,
+          true
+        ],
+        [
+          19,
+          15031,
+          true
+        ],
+        [
+          18,
+          15032,
+          true
+        ],
+        [
+          17,
+          15033,
+          true
+        ],
+        [
+          16,
+          15034,
+          true
+        ],
+        [
+          15,
+          15035,
+          true
+        ],
+        [
+          14,
+          15036,
+          true
+        ],
+        [
+          13,
+          15037,
+          true
+        ],
+        [
+          12,
+          15038,
+          true
+        ],
+        [
+          11,
+          15039,
+          true
+        ],
+        [
+          10,
+          15040,
+          true
+        ],
+        [
+          9,
+          15041,
+          true
+        ],
+        [
+          8,
+          15042,
+          true
+        ],
+        [
+          7,
+          15043,
+          true
+        ],
+        [
+          6,
+          15044,
+          true
+        ],
+        [
+          5,
+          15045,
+          true
+        ],
+        [
+          4,
+          15046,
+          true
+        ],
+        [
+          3,
+          15047,
+          true
+        ],
+        [
+          2,
+          15048,
+          true
+        ],
+        [
+          1,
+          15049,
+          true
+        ],
+        [
+          0,
+          15050,
+          true
+        ],
+        [
+          5525,
+          9525,
+          false
+        ],
+        [
+          5525,
+          9525,
+          false
+        ],
+        [
+          5525,
+          9525,
+          false
+        ],
+        [
+          5525,
+          9525,
+          false
+        ],
+        [
+          5525,
+          9525,
+          false
+        ],
+        [
+          5525,
+          9525,
+          false
+        ],
+        [
+          5525,
+          9525,
+          false
+        ],
+        [
+          5525,
+          9525,
+          false
+        ],
+        [
+          5525,
+          9525,
+          false
+        ],
+        [
+          5525,
+          9525,
+          false
+        ],
+        [
+          5525,
+          9525,
+          false
+        ],
+        [
+          5525,
+          9525,
+          false
+        ],
+        [
+          5525,
+          9525,
+          false
+        ],
+        [
+          5525,
+          9525,
+          false
+        ],
+        [
+          5525,
+          9525,
+          false
+        ],
+        [
+          5525,
+          9525,
+          false
+        ],
+        [
+          5525,
+          9525,
+          false
+        ],
+        [
+          5525,
+          9525,
+          false
+        ],
+        [
+          5525,
+          9525,
+          false
+        ],
+        [
+          5525,
+          9525,
+          false
+        ],
+        [
+          5525,
+          9525,
+          false
+        ],
+        [
+          5525,
+          9525,
+          false
+        ],
+        [
+          5525,
+          9525,
+          false
+        ],
+        [
+          5525,
+          9525,
+          false
+        ],
+        [
+          5525,
+          9525,
+          false
+        ],
+        [
+          5525,
+          9525,
+          false
+        ],
+        [
+          5525,
+          9525,
+          false
+        ],
+        [
+          5525,
+          9525,
+          false
+        ],
+        [
+          5525,
+          9525,
+          false
+        ],
+        [
+          5525,
+          9525,
+          false
+        ],
+        [
+          5525,
+          9525,
+          false
+        ],
+        [
+          5525,
+          9525,
+          false
+        ],
+        [
+          5525,
+          9525,
+          false
+        ],
+        [
+          5525,
+          9525,
+          false
+        ],
+        [
+          5525,
+          9525,
+          false
+        ],
+        [
+          5525,
+          9525,
+          false
+        ],
+        [
+          5525,
+          9525,
+          false
+        ],
+        [
+          5525,
+          9525,
+          false
+        ],
+        [
+          5525,
+          9525,
+          false
+        ],
+        [
+          5525,
+          9525,
+          false
+        ],
+        [
+          5525,
+          9525,
+          false
+        ],
+        [
+          5525,
+          9525,
+          false
+        ],
+        [
+          5525,
+          9525,
+          false
+        ],
+        [
+          5525,
+          9525,
+          false
+        ],
+        [
+          5525,
+          9525,
+          false
+        ],
+        [
+          5525,
+          9525,
+          false
+        ],
+        [
+          5525,
+          9525,
+          false
+        ],
+        [
+          5525,
+          9525,
+          false
+        ],
+        [
+          5525,
+          9525,
+          false
+        ],
+        [
+          5525,
+          9525,
+          false
+        ],
+        [
+          5525,
+          9525,
+          false
+        ],
+        [
+          5525,
+          9525,
+          false
+        ],
+        [
+          5525,
+          9525,
+          false
+        ],
+        [
+          5525,
+          9525,
+          false
+        ],
+        [
+          5525,
+          9525,
+          false
+        ],
+        [
+          5525,
+          9525,
+          false
+        ],
+        [
+          5525,
+          9525,
+          false
+        ],
+        [
+          5525,
+          9525,
+          false
+        ],
+        [
+          5525,
+          9525,
+          false
+        ],
+        [
+          5525,
+          9525,
+          false
+        ],
+        [
+          5525,
+          9525,
+          false
+        ],
+        [
+          5525,
+          9525,
+          false
+        ],
+        [
+          5525,
+          9525,
+          false
+        ],
+        [
+          5525,
+          9525,
+          false
+        ],
+        [
+          5525,
+          9525,
+          false
+        ],
+        [
+          5525,
+          9525,
+          false
+        ],
+        [
+          5525,
+          9525,
+          false
+        ],
+        [
+          5525,
+          9525,
+          false
+        ],
+        [
+          5525,
+          9525,
+          false
+        ],
+        [
+          5525,
+          9525,
+          false
+        ],
+        [
+          5525,
+          9525,
+          false
+        ],
+        [
+          5525,
+          9525,
+          false
+        ],
+        [
+          5525,
+          9525,
+          false
+        ],
+        [
+          5525,
+          9525,
+          false
+        ],
+        [
+          5525,
+          9525,
+          false
+        ]
+      ],
+      "comparison": [
+        [
+          25,
+          15025,
+          true
+        ],
+        [
+          24,
+          15026,
+          true
+        ],
+        [
+          23,
+          15027,
+          true
+        ],
+        [
+          22,
+          15028,
+          true
+        ],
+        [
+          21,
+          15029,
+          true
+        ],
+        [
+          20,
+          15030,
+          true
+        ],
+        [
+          19,
+          15031,
+          true
+        ],
+        [
+          18,
+          15032,
+          true
+        ],
+        [
+          17,
+          15033,
+          true
+        ],
+        [
+          16,
+          15034,
+          true
+        ],
+        [
+          15,
+          15035,
+          true
+        ],
+        [
+          14,
+          15036,
+          true
+        ],
+        [
+          13,
+          15037,
+          true
+        ],
+        [
+          12,
+          15038,
+          true
+        ],
+        [
+          11,
+          15039,
+          true
+        ],
+        [
+          10,
+          15040,
+          true
+        ],
+        [
+          9,
+          15041,
+          true
+        ],
+        [
+          8,
+          15042,
+          true
+        ],
+        [
+          7,
+          15043,
+          true
+        ],
+        [
+          6,
+          15044,
+          true
+        ],
+        [
+          5,
+          15045,
+          true
+        ],
+        [
+          4,
+          15046,
+          true
+        ],
+        [
+          3,
+          15047,
+          true
+        ],
+        [
+          2,
+          15048,
+          true
+        ],
+        [
+          1,
+          15049,
+          true
+        ],
+        [
+          0,
+          15050,
+          true
+        ],
+        [
+          0,
+          15051,
+          true
+        ],
+        [
+          0,
+          15052,
+          true
+        ],
+        [
+          0,
+          15053,
+          true
+        ],
+        [
+          0,
+          15054,
+          true
+        ],
+        [
+          0,
+          15055,
+          true
+        ],
+        [
+          0,
+          15056,
+          true
+        ],
+        [
+          0,
+          15057,
+          true
+        ],
+        [
+          0,
+          15058,
+          true
+        ],
+        [
+          0,
+          15059,
+          true
+        ],
+        [
+          0,
+          15060,
+          true
+        ],
+        [
+          0,
+          15061,
+          true
+        ],
+        [
+          0,
+          15062,
+          true
+        ],
+        [
+          0,
+          15063,
+          true
+        ],
+        [
+          0,
+          15064,
+          true
+        ],
+        [
+          0,
+          15065,
+          true
+        ],
+        [
+          0,
+          15066,
+          true
+        ],
+        [
+          0,
+          15067,
+          true
+        ],
+        [
+          0,
+          15068,
+          true
+        ],
+        [
+          0,
+          15069,
+          true
+        ],
+        [
+          0,
+          15070,
+          true
+        ],
+        [
+          0,
+          15071,
+          true
+        ],
+        [
+          0,
+          15072,
+          true
+        ],
+        [
+          0,
+          15073,
+          true
+        ],
+        [
+          0,
+          15074,
+          true
+        ],
+        [
+          0,
+          15075,
+          true
+        ],
+        [
+          0,
+          15076,
+          true
+        ],
+        [
+          0,
+          15077,
+          true
+        ],
+        [
+          0,
+          15078,
+          true
+        ],
+        [
+          0,
+          15079,
+          true
+        ],
+        [
+          0,
+          15080,
+          true
+        ],
+        [
+          0,
+          15081,
+          true
+        ],
+        [
+          0,
+          15082,
+          true
+        ],
+        [
+          0,
+          15083,
+          true
+        ],
+        [
+          0,
+          15084,
+          true
+        ],
+        [
+          0,
+          15085,
+          true
+        ],
+        [
+          0,
+          15086,
+          true
+        ],
+        [
+          0,
+          15087,
+          true
+        ],
+        [
+          0,
+          15088,
+          true
+        ],
+        [
+          0,
+          15089,
+          true
+        ],
+        [
+          0,
+          15090,
+          true
+        ],
+        [
+          0,
+          15091,
+          true
+        ],
+        [
+          0,
+          15092,
+          true
+        ],
+        [
+          0,
+          15093,
+          true
+        ],
+        [
+          0,
+          15094,
+          true
+        ],
+        [
+          0,
+          15095,
+          true
+        ],
+        [
+          0,
+          15096,
+          true
+        ],
+        [
+          0,
+          15097,
+          true
+        ],
+        [
+          0,
+          15098,
+          true
+        ],
+        [
+          0,
+          15099,
+          true
+        ],
+        [
+          0,
+          15100,
+          true
+        ],
+        [
+          0,
+          15101,
+          true
+        ],
+        [
+          0,
+          15102,
+          true
+        ],
+        [
+          0,
+          15103,
+          true
+        ],
+        [
+          0,
+          15104,
+          true
+        ],
+        [
+          0,
+          15105,
+          true
+        ],
+        [
+          0,
+          15106,
+          true
+        ],
+        [
+          0,
+          15107,
+          true
+        ],
+        [
+          0,
+          15108,
+          true
+        ],
+        [
+          0,
+          15109,
+          true
+        ],
+        [
+          0,
+          15110,
+          true
+        ],
+        [
+          0,
+          15111,
+          true
+        ],
+        [
+          0,
+          15112,
+          true
+        ],
+        [
+          0,
+          15113,
+          true
+        ],
+        [
+          0,
+          15114,
+          true
+        ],
+        [
+          0,
+          15115,
+          true
+        ],
+        [
+          0,
+          15116,
+          true
+        ],
+        [
+          0,
+          15117,
+          true
+        ],
+        [
+          0,
+          15118,
+          true
+        ],
+        [
+          0,
+          15119,
+          true
+        ],
+        [
+          0,
+          15120,
+          true
+        ],
+        [
+          0,
+          15121,
+          true
+        ],
+        [
+          0,
+          15122,
+          true
+        ],
+        [
+          0,
+          15123,
+          true
+        ],
+        [
+          0,
+          15124,
+          true
+        ],
+        [
+          0,
+          15125,
+          true
+        ]
+      ],
+      "minimum": 5500,
+      "opening": [
+        9525,
+        5525
+      ]
+    },
+    "proofs": [
+      {
+        "title": "Reference program",
+        "count": 6,
+        "source": "from Prim.Native.Nat use ℕ, ◌+◌, ◌-◌, ◌≤◌, ◌<◌\nfrom native.Bool use leb\nfrom std.Bool use Bool, cond, false, true\nfrom std.Path use refl, ◌≡◌\n\n-- Entries are whole cents. The last field says whether the entry was accepted.\ndeposit : ℕ → ℕ → ℕ × Bool\ndeposit balance amount = (balance + amount, true)\n\ndeposit_correct : (balance amount : ℕ) →\n    deposit balance amount ≡ (balance + amount, true)\nunfolding deposit\ndeposit_correct balance amount = refl\n\nwithdraw : ℕ → ℕ → ℕ × Bool\nwithdraw balance amount = cond (leb amount balance) (balance - amount, true) (balance, false)\n\nwithdraw_correct : (balance amount : ℕ) →\n    (amount ≤ balance → withdraw balance amount ≡ (balance - amount, true))\n    × (balance < amount → withdraw balance amount ≡ (balance, false))\nunfolding withdraw\nwithdraw_correct balance amount = (grind, grind)\n\npub transfer : ℕ → ℕ → ℕ → ℕ × ℕ × Bool\ntransfer sender receiver amount = cond (leb amount sender) (sender - amount, receiver + amount, true) (sender, receiver, false)\n\npub correct : (sender receiver amount : ℕ) →\n    (amount ≤ sender → transfer sender receiver amount ≡ (sender - amount, receiver + amount, true))\n    × (sender < amount → transfer sender receiver amount ≡ (sender, receiver, false))\n    × ((transfer sender receiver amount).0 + (transfer sender receiver amount).1 ≡ sender + receiver)\nunfolding transfer\ncorrect sender receiver amount = (grind, grind, grind)\n"
+      },
+      {
+        "title": "Rejected proof attempt",
+        "source": "from Prim.Native.Nat use ℕ, ◌+◌, ◌-◌, ◌≤◌, ◌<◌\nfrom native.Bool use leb\nfrom std.Bool use Bool, cond, false, true\nfrom std.Path use refl, ◌≡◌\n\n-- Entries are whole cents. The last field says whether the entry was accepted.\ndeposit : ℕ → ℕ → ℕ × Bool\ndeposit balance amount = (balance + amount, true)\n\ndeposit_correct : (balance amount : ℕ) →\n    deposit balance amount ≡ (balance + amount, true)\nunfolding deposit\ndeposit_correct balance amount = refl\n\nwithdraw : ℕ → ℕ → ℕ × Bool\nwithdraw balance amount = cond (leb amount balance) (balance - amount, true) (balance, false)\n\nwithdraw_correct : (balance amount : ℕ) →\n    (amount ≤ balance → withdraw balance amount ≡ (balance - amount, true))\n    × (balance < amount → withdraw balance amount ≡ (balance, false))\nunfolding withdraw\nwithdraw_correct balance amount = (grind, grind)\n\npub transfer : ℕ → ℕ → ℕ → ℕ × ℕ × Bool\ntransfer sender receiver amount = (sender - amount, receiver + amount, true)\n\npub correct : (sender receiver amount : ℕ) →\n    (amount ≤ sender → transfer sender receiver amount ≡ (sender - amount, receiver + amount, true))\n    × (sender < amount → transfer sender receiver amount ≡ (sender, receiver, false))\n    × ((transfer sender receiver amount).0 + (transfer sender receiver amount).1 ≡ sender + receiver)\nunfolding transfer\ncorrect sender receiver amount = (grind, grind, grind)\n"
+      }
+    ]
+  },
+  "playground": {
+    "revision": "1ec2869fd",
+    "data": {
+      "checked": [
+        8,
+        7,
+        6,
+        5,
+        4,
+        3,
+        2,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "comparison": [
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20
+      ],
+      "capacity": 8
+    },
+    "proofs": [
+      {
+        "title": "Reference program",
+        "count": 2,
+        "source": "from Prim.Native.Nat use min, max, ℕ, ◌+◌, ◌-◌, ◌*◌, ◌/◌, ◌≤◌, ◌<◌\nfrom std.Path use ◌≡◌\n\nremaining : ℕ → ℕ → ℕ\nremaining capacity used = capacity - used\n\ncorrect : (capacity used : ℕ) →\n    remaining capacity used + used ≡ max capacity used\nunfolding remaining\ncorrect capacity used = omega\n"
+      },
+      {
+        "title": "Rejected proof attempt",
+        "source": "from Prim.Native.Nat use min, max, ℕ, ◌+◌, ◌-◌, ◌*◌, ◌/◌, ◌≤◌, ◌<◌\nfrom std.Path use ◌≡◌\n\nremaining : ℕ → ℕ → ℕ\nremaining capacity used = capacity + used\n\ncorrect : (capacity used : ℕ) →\n    remaining capacity used + used ≡ max capacity used\nunfolding remaining\ncorrect capacity used = omega\n"
+      }
+    ]
+  },
+  "factory": {
+    "revision": "1ec2869fd",
+    "data": {
+      "cases": {
+        "short": [
+          {
+            "event": "coin 0",
+            "credit": 25,
+            "inserted": 25,
+            "returned": 0,
+            "earned": 0,
+            "sold": 0,
+            "stocks": [
+              2,
+              1
+            ]
+          },
+          {
+            "event": "buy 0",
+            "credit": 25,
+            "inserted": 25,
+            "returned": 0,
+            "earned": 0,
+            "sold": 0,
+            "stocks": [
+              2,
+              1
+            ]
+          }
+        ],
+        "change": [
+          {
+            "event": "coin 1",
+            "credit": 100,
+            "inserted": 100,
+            "returned": 0,
+            "earned": 0,
+            "sold": 0,
+            "stocks": [
+              2,
+              1
+            ]
+          },
+          {
+            "event": "buy 0",
+            "credit": 0,
+            "inserted": 100,
+            "returned": 25,
+            "earned": 75,
+            "sold": 1,
+            "stocks": [
+              1,
+              1
+            ]
+          }
+        ],
+        "jam": [
+          {
+            "event": "coin 1",
+            "credit": 100,
+            "inserted": 100,
+            "returned": 0,
+            "earned": 0,
+            "sold": 0,
+            "stocks": [
+              2,
+              1
+            ]
+          },
+          {
+            "event": "jam 0",
+            "credit": 0,
+            "inserted": 100,
+            "returned": 100,
+            "earned": 0,
+            "sold": 0,
+            "stocks": [
+              2,
+              1
+            ]
+          }
+        ],
+        "cancel": [
+          {
+            "event": "coin 1",
+            "credit": 100,
+            "inserted": 100,
+            "returned": 0,
+            "earned": 0,
+            "sold": 0,
+            "stocks": [
+              2,
+              1
+            ]
+          },
+          {
+            "event": "coin 0",
+            "credit": 125,
+            "inserted": 125,
+            "returned": 0,
+            "earned": 0,
+            "sold": 0,
+            "stocks": [
+              2,
+              1
+            ]
+          },
+          {
+            "event": "cancel",
+            "credit": 0,
+            "inserted": 125,
+            "returned": 125,
+            "earned": 0,
+            "sold": 0,
+            "stocks": [
+              2,
+              1
+            ]
+          }
+        ],
+        "empty": [
+          {
+            "event": "coin 1",
+            "credit": 100,
+            "inserted": 100,
+            "returned": 0,
+            "earned": 0,
+            "sold": 0,
+            "stocks": [
+              2,
+              1
+            ]
+          },
+          {
+            "event": "coin 0",
+            "credit": 125,
+            "inserted": 125,
+            "returned": 0,
+            "earned": 0,
+            "sold": 0,
+            "stocks": [
+              2,
+              1
+            ]
+          },
+          {
+            "event": "buy 1",
+            "credit": 0,
+            "inserted": 125,
+            "returned": 0,
+            "earned": 125,
+            "sold": 1,
+            "stocks": [
+              2,
+              0
+            ]
+          },
+          {
+            "event": "coin 1",
+            "credit": 100,
+            "inserted": 225,
+            "returned": 0,
+            "earned": 125,
+            "sold": 1,
+            "stocks": [
+              2,
+              0
+            ]
+          },
+          {
+            "event": "coin 0",
+            "credit": 125,
+            "inserted": 250,
+            "returned": 0,
+            "earned": 125,
+            "sold": 1,
+            "stocks": [
+              2,
+              0
+            ]
+          },
+          {
+            "event": "buy 1",
+            "credit": 0,
+            "inserted": 250,
+            "returned": 125,
+            "earned": 125,
+            "sold": 1,
+            "stocks": [
+              2,
+              0
+            ]
+          }
+        ],
+        "refund": [
+          {
+            "event": "coin 0",
+            "credit": 25,
+            "inserted": 25,
+            "returned": 0,
+            "earned": 0,
+            "sold": 0,
+            "stocks": [
+              2,
+              1
+            ]
+          },
+          {
+            "event": "buy 0",
+            "credit": 0,
+            "inserted": 25,
+            "returned": 25,
+            "earned": 0,
+            "sold": 0,
+            "stocks": [
+              2,
+              1
+            ]
+          }
+        ]
+      },
+      "initial": {
+        "credit": 0,
+        "inserted": 0,
+        "returned": 0,
+        "earned": 0,
+        "sold": 0,
+        "stocks": [
+          2,
+          1
+        ]
+      }
+    },
+    "proofs": [
+      {
+        "title": "Keep partial credit",
+        "count": 24,
+        "source": "from Prim.Native.Nat use ℕ, ◌+◌, ◌-◌, ◌*◌, ◌≤◌, ◌<◌\nfrom native.Bool use eqb, leb\nfrom std.Bool use Bool, cond, true, false\nfrom std.List use List, [], ◌∷◌\nfrom std.Path use ◌≡◌, refl\nfrom std.Logic use ◌≢◌\n\n-- Product and coin slots start at zero. Values are whole cents.\nabbrev priceOf : ℕ → ℕ\npriceOf i = cond (eqb i 0) 75 (cond (eqb i 1) 125 (0))\n\nabbrev stockOf : ℕ → ℕ\nstockOf i = cond (eqb i 0) 2 (cond (eqb i 1) 1 (0))\n\nabbrev coinOf : ℕ → ℕ\ncoinOf i = cond (eqb i 0) 25 (cond (eqb i 1) 100 (0))\n\n-- Result fields: remaining credit, stock, returned cents, units dispensed.\nabbrev Sale : Type 0\nSale = ℕ × ℕ × ℕ × ℕ\n\nvend : ℕ → ℕ → ℕ → Bool → Sale\nvend credit stock price jam = cond jam (0, stock, credit, 0) (cond (leb 1 stock) (cond (leb price credit) (0, stock - 1, credit - price, 1) (credit, stock, 0, 0)) (0, stock, credit, 0))\n\ncovered : (credit stock price : ℕ) → 0 < stock → price ≤ credit →\n    vend credit stock price false ≡ (0, stock - 1, credit - price, 1)\nunfolding vend\ncovered credit stock price = grind\n\nshort : (credit stock price : ℕ) → 0 < stock → credit < price →\n    vend credit stock price false ≡ (credit, stock, 0, 0)\nunfolding vend\nshort credit stock price = grind\n\nempty : (credit stock price : ℕ) → stock ≡ 0 →\n    vend credit stock price false ≡ (0, stock, credit, 0)\nunfolding vend\nempty credit stock price = grind\n\njammed : (credit stock price : ℕ) → vend credit stock price true ≡ (0, stock, credit, 0)\nunfolding vend\njammed credit stock price = grind\n\nsale_cash : (c s p : ℕ) (j : Bool) →\n    (vend c s p j).0 + (vend c s p j).2 + (vend c s p j).3 * p ≡ c\nunfolding vend\nsale_cash c s p j = grind\n\nsale_stock : (c s p : ℕ) (j : Bool) →\n    (vend c s p j).1 + (vend c s p j).3 ≡ s\nunfolding vend\nsale_stock c s p j = grind\n\n-- State fields: credit, stock by slot, inserted, returned, earned, items sold.\nabbrev State : Type 0\nState = ℕ × (ℕ → ℕ) × ℕ × ℕ × ℕ × ℕ\n\nabbrev initial : State\ninitial = (0, stockOf, 0, 0, 0, 0)\n\ndata Event : Type 0 where\n  insert : ℕ → Event\n  cancel : Event\n  select : ℕ → Bool → Event\n\nabbrev step : State → Event → State\nstep m (insert k) = (m.0 + coinOf k, m.1, m.2 + coinOf k, m.3, m.4, m.5)\nstep m cancel = (0, m.1, m.2, m.3 + m.0, m.4, m.5)\nstep m (select i j) =\n    let r = vend m.0 (m.1 i) (priceOf i) j in\n    (r.0, (λ k. cond (eqb k i) r.1 (m.1 k)), m.2, m.3 + r.2, m.4 + r.3 * priceOf i, m.5 + r.3)\n\ncancel_refunds : (m : State) → step m cancel ≡ (0, m.1, m.2, m.3 + m.0, m.4, m.5)\ncancel_refunds m = refl\n\ninsert_credit : (m : State) (i : ℕ) → (step m (insert i)).0 ≡ m.0 + coinOf i\ninsert_credit m i = refl\n\nother_stock : (m : State) (i k : ℕ) (j : Bool) → i ≢ k → (step m (select i j)).1 k ≡ m.1 k\nother_stock m i k j different = grind\n\nselected_stock : (m : State) (i : ℕ) (j : Bool) →\n    (step m (select i j)).1 i + (vend m.0 (m.1 i) (priceOf i) j).3 ≡ m.1 i\nselected_stock m i j = grind (sale_stock m.0 (m.1 i) (priceOf i) j)\n\nabbrev Balanced : State → Type 0\nBalanced m = m.0 + m.3 + m.4 ≡ m.2\n\npreserve : (m : State) (e : Event) → Balanced m → Balanced (step m e)\npreserve m (insert _) h = omega\npreserve m cancel h = omega\npreserve m (select i j) h = omega (sale_cash m.0 (m.1 i) (priceOf i) j)\n\nabbrev run : State → List Event → State\nrun m [] = m\nrun m (e ∷ es) = run (step m e) es\n\ninduction : (m : State) (es : List Event) → Balanced m → Balanced (run m es)\ninduction m [] h = h\ninduction m (e ∷ es) h = induction (step m e) es (preserve m e h)\n\nhistory_cash : (es : List Event) → Balanced (run initial es)\nhistory_cash es = induction initial es refl\n"
+      },
+      {
+        "title": "Refund partial credit",
+        "count": 24,
+        "source": "from Prim.Native.Nat use ℕ, ◌+◌, ◌-◌, ◌*◌, ◌≤◌, ◌<◌\nfrom native.Bool use eqb, leb\nfrom std.Bool use Bool, cond, true, false\nfrom std.List use List, [], ◌∷◌\nfrom std.Path use ◌≡◌, refl\nfrom std.Logic use ◌≢◌\n\n-- Product and coin slots start at zero. Values are whole cents.\nabbrev priceOf : ℕ → ℕ\npriceOf i = cond (eqb i 0) 75 (cond (eqb i 1) 125 (0))\n\nabbrev stockOf : ℕ → ℕ\nstockOf i = cond (eqb i 0) 2 (cond (eqb i 1) 1 (0))\n\nabbrev coinOf : ℕ → ℕ\ncoinOf i = cond (eqb i 0) 25 (cond (eqb i 1) 100 (0))\n\n-- Result fields: remaining credit, stock, returned cents, units dispensed.\nabbrev Sale : Type 0\nSale = ℕ × ℕ × ℕ × ℕ\n\nvend : ℕ → ℕ → ℕ → Bool → Sale\nvend credit stock price jam = cond jam (0, stock, credit, 0) (cond (leb 1 stock) (cond (leb price credit) (0, stock - 1, credit - price, 1) (0, stock, credit, 0)) (0, stock, credit, 0))\n\ncovered : (credit stock price : ℕ) → 0 < stock → price ≤ credit →\n    vend credit stock price false ≡ (0, stock - 1, credit - price, 1)\nunfolding vend\ncovered credit stock price = grind\n\nshort : (credit stock price : ℕ) → 0 < stock → credit < price →\n    vend credit stock price false ≡ (0, stock, credit, 0)\nunfolding vend\nshort credit stock price = grind\n\nempty : (credit stock price : ℕ) → stock ≡ 0 →\n    vend credit stock price false ≡ (0, stock, credit, 0)\nunfolding vend\nempty credit stock price = grind\n\njammed : (credit stock price : ℕ) → vend credit stock price true ≡ (0, stock, credit, 0)\nunfolding vend\njammed credit stock price = grind\n\nsale_cash : (c s p : ℕ) (j : Bool) →\n    (vend c s p j).0 + (vend c s p j).2 + (vend c s p j).3 * p ≡ c\nunfolding vend\nsale_cash c s p j = grind\n\nsale_stock : (c s p : ℕ) (j : Bool) →\n    (vend c s p j).1 + (vend c s p j).3 ≡ s\nunfolding vend\nsale_stock c s p j = grind\n\n-- State fields: credit, stock by slot, inserted, returned, earned, items sold.\nabbrev State : Type 0\nState = ℕ × (ℕ → ℕ) × ℕ × ℕ × ℕ × ℕ\n\nabbrev initial : State\ninitial = (0, stockOf, 0, 0, 0, 0)\n\ndata Event : Type 0 where\n  insert : ℕ → Event\n  cancel : Event\n  select : ℕ → Bool → Event\n\nabbrev step : State → Event → State\nstep m (insert k) = (m.0 + coinOf k, m.1, m.2 + coinOf k, m.3, m.4, m.5)\nstep m cancel = (0, m.1, m.2, m.3 + m.0, m.4, m.5)\nstep m (select i j) =\n    let r = vend m.0 (m.1 i) (priceOf i) j in\n    (r.0, (λ k. cond (eqb k i) r.1 (m.1 k)), m.2, m.3 + r.2, m.4 + r.3 * priceOf i, m.5 + r.3)\n\ncancel_refunds : (m : State) → step m cancel ≡ (0, m.1, m.2, m.3 + m.0, m.4, m.5)\ncancel_refunds m = refl\n\ninsert_credit : (m : State) (i : ℕ) → (step m (insert i)).0 ≡ m.0 + coinOf i\ninsert_credit m i = refl\n\nother_stock : (m : State) (i k : ℕ) (j : Bool) → i ≢ k → (step m (select i j)).1 k ≡ m.1 k\nother_stock m i k j different = grind\n\nselected_stock : (m : State) (i : ℕ) (j : Bool) →\n    (step m (select i j)).1 i + (vend m.0 (m.1 i) (priceOf i) j).3 ≡ m.1 i\nselected_stock m i j = grind (sale_stock m.0 (m.1 i) (priceOf i) j)\n\nabbrev Balanced : State → Type 0\nBalanced m = m.0 + m.3 + m.4 ≡ m.2\n\npreserve : (m : State) (e : Event) → Balanced m → Balanced (step m e)\npreserve m (insert _) h = omega\npreserve m cancel h = omega\npreserve m (select i j) h = omega (sale_cash m.0 (m.1 i) (priceOf i) j)\n\nabbrev run : State → List Event → State\nrun m [] = m\nrun m (e ∷ es) = run (step m e) es\n\ninduction : (m : State) (es : List Event) → Balanced m → Balanced (run m es)\ninduction m [] h = h\ninduction m (e ∷ es) h = induction (step m e) es (preserve m e h)\n\nhistory_cash : (es : List Event) → Balanced (run initial es)\nhistory_cash es = induction initial es refl\n"
+      },
+      {
+        "title": "Lost jam refund",
+        "source": "from Prim.Native.Nat use ℕ, ◌+◌, ◌-◌, ◌*◌, ◌≤◌, ◌<◌\nfrom native.Bool use eqb, leb\nfrom std.Bool use Bool, cond, true, false\nfrom std.List use List, [], ◌∷◌\nfrom std.Path use ◌≡◌, refl\nfrom std.Logic use ◌≢◌\n\n-- Product and coin slots start at zero. Values are whole cents.\nabbrev priceOf : ℕ → ℕ\npriceOf i = cond (eqb i 0) 75 (cond (eqb i 1) 125 (0))\n\nabbrev stockOf : ℕ → ℕ\nstockOf i = cond (eqb i 0) 2 (cond (eqb i 1) 1 (0))\n\nabbrev coinOf : ℕ → ℕ\ncoinOf i = cond (eqb i 0) 25 (cond (eqb i 1) 100 (0))\n\n-- Result fields: remaining credit, stock, returned cents, units dispensed.\nabbrev Sale : Type 0\nSale = ℕ × ℕ × ℕ × ℕ\n\nvend : ℕ → ℕ → ℕ → Bool → Sale\nvend credit stock price jam = cond jam (0, stock, 0, 0) (cond (leb 1 stock) (cond (leb price credit) (0, stock - 1, credit - price, 1) (credit, stock, 0, 0)) (0, stock, credit, 0))\n\ncovered : (credit stock price : ℕ) → 0 < stock → price ≤ credit →\n    vend credit stock price false ≡ (0, stock - 1, credit - price, 1)\nunfolding vend\ncovered credit stock price = grind\n\nshort : (credit stock price : ℕ) → 0 < stock → credit < price →\n    vend credit stock price false ≡ (credit, stock, 0, 0)\nunfolding vend\nshort credit stock price = grind\n\nempty : (credit stock price : ℕ) → stock ≡ 0 →\n    vend credit stock price false ≡ (0, stock, credit, 0)\nunfolding vend\nempty credit stock price = grind\n\njammed : (credit stock price : ℕ) → vend credit stock price true ≡ (0, stock, credit, 0)\nunfolding vend\njammed credit stock price = grind\n\nsale_cash : (c s p : ℕ) (j : Bool) →\n    (vend c s p j).0 + (vend c s p j).2 + (vend c s p j).3 * p ≡ c\nunfolding vend\nsale_cash c s p j = grind\n\nsale_stock : (c s p : ℕ) (j : Bool) →\n    (vend c s p j).1 + (vend c s p j).3 ≡ s\nunfolding vend\nsale_stock c s p j = grind\n\n-- State fields: credit, stock by slot, inserted, returned, earned, items sold.\nabbrev State : Type 0\nState = ℕ × (ℕ → ℕ) × ℕ × ℕ × ℕ × ℕ\n\nabbrev initial : State\ninitial = (0, stockOf, 0, 0, 0, 0)\n\ndata Event : Type 0 where\n  insert : ℕ → Event\n  cancel : Event\n  select : ℕ → Bool → Event\n\nabbrev step : State → Event → State\nstep m (insert k) = (m.0 + coinOf k, m.1, m.2 + coinOf k, m.3, m.4, m.5)\nstep m cancel = (0, m.1, m.2, m.3 + m.0, m.4, m.5)\nstep m (select i j) =\n    let r = vend m.0 (m.1 i) (priceOf i) j in\n    (r.0, (λ k. cond (eqb k i) r.1 (m.1 k)), m.2, m.3 + r.2, m.4 + r.3 * priceOf i, m.5 + r.3)\n\ncancel_refunds : (m : State) → step m cancel ≡ (0, m.1, m.2, m.3 + m.0, m.4, m.5)\ncancel_refunds m = refl\n\ninsert_credit : (m : State) (i : ℕ) → (step m (insert i)).0 ≡ m.0 + coinOf i\ninsert_credit m i = refl\n\nother_stock : (m : State) (i k : ℕ) (j : Bool) → i ≢ k → (step m (select i j)).1 k ≡ m.1 k\nother_stock m i k j different = grind\n\nselected_stock : (m : State) (i : ℕ) (j : Bool) →\n    (step m (select i j)).1 i + (vend m.0 (m.1 i) (priceOf i) j).3 ≡ m.1 i\nselected_stock m i j = grind (sale_stock m.0 (m.1 i) (priceOf i) j)\n\nabbrev Balanced : State → Type 0\nBalanced m = m.0 + m.3 + m.4 ≡ m.2\n\npreserve : (m : State) (e : Event) → Balanced m → Balanced (step m e)\npreserve m (insert _) h = omega\npreserve m cancel h = omega\npreserve m (select i j) h = omega (sale_cash m.0 (m.1 i) (priceOf i) j)\n\nabbrev run : State → List Event → State\nrun m [] = m\nrun m (e ∷ es) = run (step m e) es\n\ninduction : (m : State) (es : List Event) → Balanced m → Balanced (run m es)\ninduction m [] h = h\ninduction m (e ∷ es) h = induction (step m e) es (preserve m e h)\n\nhistory_cash : (es : List Event) → Balanced (run initial es)\nhistory_cash es = induction initial es refl\n",
+        "failed": "jammed"
+      },
+      {
+        "title": "Lost change",
+        "source": "from Prim.Native.Nat use ℕ, ◌+◌, ◌-◌, ◌*◌, ◌≤◌, ◌<◌\nfrom native.Bool use eqb, leb\nfrom std.Bool use Bool, cond, true, false\nfrom std.List use List, [], ◌∷◌\nfrom std.Path use ◌≡◌, refl\nfrom std.Logic use ◌≢◌\n\n-- Product and coin slots start at zero. Values are whole cents.\nabbrev priceOf : ℕ → ℕ\npriceOf i = cond (eqb i 0) 75 (cond (eqb i 1) 125 (0))\n\nabbrev stockOf : ℕ → ℕ\nstockOf i = cond (eqb i 0) 2 (cond (eqb i 1) 1 (0))\n\nabbrev coinOf : ℕ → ℕ\ncoinOf i = cond (eqb i 0) 25 (cond (eqb i 1) 100 (0))\n\n-- Result fields: remaining credit, stock, returned cents, units dispensed.\nabbrev Sale : Type 0\nSale = ℕ × ℕ × ℕ × ℕ\n\nvend : ℕ → ℕ → ℕ → Bool → Sale\nvend credit stock price jam = cond jam (0, stock, credit, 0) (cond (leb 1 stock) (cond (leb price credit) (0, stock - 1, 0, 1) (credit, stock, 0, 0)) (0, stock, credit, 0))\n\ncovered : (credit stock price : ℕ) → 0 < stock → price ≤ credit →\n    vend credit stock price false ≡ (0, stock - 1, credit - price, 1)\nunfolding vend\ncovered credit stock price = grind\n\nshort : (credit stock price : ℕ) → 0 < stock → credit < price →\n    vend credit stock price false ≡ (credit, stock, 0, 0)\nunfolding vend\nshort credit stock price = grind\n\nempty : (credit stock price : ℕ) → stock ≡ 0 →\n    vend credit stock price false ≡ (0, stock, credit, 0)\nunfolding vend\nempty credit stock price = grind\n\njammed : (credit stock price : ℕ) → vend credit stock price true ≡ (0, stock, credit, 0)\nunfolding vend\njammed credit stock price = grind\n\nsale_cash : (c s p : ℕ) (j : Bool) →\n    (vend c s p j).0 + (vend c s p j).2 + (vend c s p j).3 * p ≡ c\nunfolding vend\nsale_cash c s p j = grind\n\nsale_stock : (c s p : ℕ) (j : Bool) →\n    (vend c s p j).1 + (vend c s p j).3 ≡ s\nunfolding vend\nsale_stock c s p j = grind\n\n-- State fields: credit, stock by slot, inserted, returned, earned, items sold.\nabbrev State : Type 0\nState = ℕ × (ℕ → ℕ) × ℕ × ℕ × ℕ × ℕ\n\nabbrev initial : State\ninitial = (0, stockOf, 0, 0, 0, 0)\n\ndata Event : Type 0 where\n  insert : ℕ → Event\n  cancel : Event\n  select : ℕ → Bool → Event\n\nabbrev step : State → Event → State\nstep m (insert k) = (m.0 + coinOf k, m.1, m.2 + coinOf k, m.3, m.4, m.5)\nstep m cancel = (0, m.1, m.2, m.3 + m.0, m.4, m.5)\nstep m (select i j) =\n    let r = vend m.0 (m.1 i) (priceOf i) j in\n    (r.0, (λ k. cond (eqb k i) r.1 (m.1 k)), m.2, m.3 + r.2, m.4 + r.3 * priceOf i, m.5 + r.3)\n\ncancel_refunds : (m : State) → step m cancel ≡ (0, m.1, m.2, m.3 + m.0, m.4, m.5)\ncancel_refunds m = refl\n\ninsert_credit : (m : State) (i : ℕ) → (step m (insert i)).0 ≡ m.0 + coinOf i\ninsert_credit m i = refl\n\nother_stock : (m : State) (i k : ℕ) (j : Bool) → i ≢ k → (step m (select i j)).1 k ≡ m.1 k\nother_stock m i k j different = grind\n\nselected_stock : (m : State) (i : ℕ) (j : Bool) →\n    (step m (select i j)).1 i + (vend m.0 (m.1 i) (priceOf i) j).3 ≡ m.1 i\nselected_stock m i j = grind (sale_stock m.0 (m.1 i) (priceOf i) j)\n\nabbrev Balanced : State → Type 0\nBalanced m = m.0 + m.3 + m.4 ≡ m.2\n\npreserve : (m : State) (e : Event) → Balanced m → Balanced (step m e)\npreserve m (insert _) h = omega\npreserve m cancel h = omega\npreserve m (select i j) h = omega (sale_cash m.0 (m.1 i) (priceOf i) j)\n\nabbrev run : State → List Event → State\nrun m [] = m\nrun m (e ∷ es) = run (step m e) es\n\ninduction : (m : State) (es : List Event) → Balanced m → Balanced (run m es)\ninduction m [] h = h\ninduction m (e ∷ es) h = induction (step m e) es (preserve m e h)\n\nhistory_cash : (es : List Event) → Balanced (run initial es)\nhistory_cash es = induction initial es refl\n",
+        "failed": "covered"
+      },
+      {
+        "title": "Unchanged stock",
+        "source": "from Prim.Native.Nat use ℕ, ◌+◌, ◌-◌, ◌*◌, ◌≤◌, ◌<◌\nfrom native.Bool use eqb, leb\nfrom std.Bool use Bool, cond, true, false\nfrom std.List use List, [], ◌∷◌\nfrom std.Path use ◌≡◌, refl\nfrom std.Logic use ◌≢◌\n\n-- Product and coin slots start at zero. Values are whole cents.\nabbrev priceOf : ℕ → ℕ\npriceOf i = cond (eqb i 0) 75 (cond (eqb i 1) 125 (0))\n\nabbrev stockOf : ℕ → ℕ\nstockOf i = cond (eqb i 0) 2 (cond (eqb i 1) 1 (0))\n\nabbrev coinOf : ℕ → ℕ\ncoinOf i = cond (eqb i 0) 25 (cond (eqb i 1) 100 (0))\n\n-- Result fields: remaining credit, stock, returned cents, units dispensed.\nabbrev Sale : Type 0\nSale = ℕ × ℕ × ℕ × ℕ\n\nvend : ℕ → ℕ → ℕ → Bool → Sale\nvend credit stock price jam = cond jam (0, stock, credit, 0) (cond (leb 1 stock) (cond (leb price credit) (0, stock, credit - price, 1) (credit, stock, 0, 0)) (0, stock, credit, 0))\n\ncovered : (credit stock price : ℕ) → 0 < stock → price ≤ credit →\n    vend credit stock price false ≡ (0, stock - 1, credit - price, 1)\nunfolding vend\ncovered credit stock price = grind\n\nshort : (credit stock price : ℕ) → 0 < stock → credit < price →\n    vend credit stock price false ≡ (credit, stock, 0, 0)\nunfolding vend\nshort credit stock price = grind\n\nempty : (credit stock price : ℕ) → stock ≡ 0 →\n    vend credit stock price false ≡ (0, stock, credit, 0)\nunfolding vend\nempty credit stock price = grind\n\njammed : (credit stock price : ℕ) → vend credit stock price true ≡ (0, stock, credit, 0)\nunfolding vend\njammed credit stock price = grind\n\nsale_cash : (c s p : ℕ) (j : Bool) →\n    (vend c s p j).0 + (vend c s p j).2 + (vend c s p j).3 * p ≡ c\nunfolding vend\nsale_cash c s p j = grind\n\nsale_stock : (c s p : ℕ) (j : Bool) →\n    (vend c s p j).1 + (vend c s p j).3 ≡ s\nunfolding vend\nsale_stock c s p j = grind\n\n-- State fields: credit, stock by slot, inserted, returned, earned, items sold.\nabbrev State : Type 0\nState = ℕ × (ℕ → ℕ) × ℕ × ℕ × ℕ × ℕ\n\nabbrev initial : State\ninitial = (0, stockOf, 0, 0, 0, 0)\n\ndata Event : Type 0 where\n  insert : ℕ → Event\n  cancel : Event\n  select : ℕ → Bool → Event\n\nabbrev step : State → Event → State\nstep m (insert k) = (m.0 + coinOf k, m.1, m.2 + coinOf k, m.3, m.4, m.5)\nstep m cancel = (0, m.1, m.2, m.3 + m.0, m.4, m.5)\nstep m (select i j) =\n    let r = vend m.0 (m.1 i) (priceOf i) j in\n    (r.0, (λ k. cond (eqb k i) r.1 (m.1 k)), m.2, m.3 + r.2, m.4 + r.3 * priceOf i, m.5 + r.3)\n\ncancel_refunds : (m : State) → step m cancel ≡ (0, m.1, m.2, m.3 + m.0, m.4, m.5)\ncancel_refunds m = refl\n\ninsert_credit : (m : State) (i : ℕ) → (step m (insert i)).0 ≡ m.0 + coinOf i\ninsert_credit m i = refl\n\nother_stock : (m : State) (i k : ℕ) (j : Bool) → i ≢ k → (step m (select i j)).1 k ≡ m.1 k\nother_stock m i k j different = grind\n\nselected_stock : (m : State) (i : ℕ) (j : Bool) →\n    (step m (select i j)).1 i + (vend m.0 (m.1 i) (priceOf i) j).3 ≡ m.1 i\nselected_stock m i j = grind (sale_stock m.0 (m.1 i) (priceOf i) j)\n\nabbrev Balanced : State → Type 0\nBalanced m = m.0 + m.3 + m.4 ≡ m.2\n\npreserve : (m : State) (e : Event) → Balanced m → Balanced (step m e)\npreserve m (insert _) h = omega\npreserve m cancel h = omega\npreserve m (select i j) h = omega (sale_cash m.0 (m.1 i) (priceOf i) j)\n\nabbrev run : State → List Event → State\nrun m [] = m\nrun m (e ∷ es) = run (step m e) es\n\ninduction : (m : State) (es : List Event) → Balanced m → Balanced (run m es)\ninduction m [] h = h\ninduction m (e ∷ es) h = induction (step m e) es (preserve m e h)\n\nhistory_cash : (es : List Event) → Balanced (run initial es)\nhistory_cash es = induction initial es refl\n",
+        "failed": "sale_stock"
+      }
+    ]
+  }
+}
