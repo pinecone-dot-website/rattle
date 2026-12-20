@@ -105,9 +105,26 @@ def check(page, base, screenshots=None):
     assert "passes" in page.inner_text("#note")
     page.press("#used", "End")
     page.click('[data-mode="checked"]')
-    assert page.inner_text("#formula") == "8 − 12 = 0"
-    assert page.inner_text("#free") == "0"
+    assert page.inner_text("#formula-label") == "1. Ordinary subtraction"
+    assert page.inner_text("#free-label") == "2. Parking rule"
+    assert page.inner_text("#formula") == "8 − 12 = −4"
+    assert page.inner_text("#free") == "0 free spaces"
+    assert "stops at zero" in page.inner_text("#note")
+    fits()
     capture("playground")
+    for used in (11, 10, 9):
+        page.press("#used", "ArrowLeft")
+        assert page.inner_text("#formula") == f"8 − {used} = −{used - 8}"
+        assert page.inner_text("#free") == "0 free spaces"
+    page.press("#used", "ArrowLeft")
+    assert page.inner_text("#formula") == "8 − 8 = 0"
+    assert page.inner_text("#formula-label") == "Program result"
+    assert page.inner_text("#free") == "0"
+    page.press("#used", "End")
+    page.click('[data-mode="comparison"]')
+    assert page.inner_text("#formula") == "8 + 12 = 20"
+    assert page.inner_text("#free-label") == "Actual free spaces"
+    assert "Counterexample" in page.inner_text("#note")
 
     visit("factory")
     for key, count, credit, returned in [

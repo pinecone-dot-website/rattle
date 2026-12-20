@@ -1,4 +1,7 @@
+# fable-mvp.fyi - security contact (RFC 9116)
+# Found a hole in a proof, the site or the live checker? Tell us before you tell the internet.
 Contact: mailto:security@fable-mvp.fyi
 Expires: 2027-12-01T00:00:00Z
 Preferred-Languages: en
 Canonical: https://fable-mvp.fyi/.well-known/security.txt
+# No bug bounty - just our gratitude, and a counterexample named after you.

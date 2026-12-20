@@ -20,6 +20,7 @@
   <meta name="twitter:description" content="{{ $description }}">
   <meta name="twitter:image" content="{{ $image }}">
   <link rel="icon" type="image/svg+xml" href="/mark.svg">
+  <link rel="describedby" type="text/plain" href="/llms.txt">
   {{ $style := resources.Get "main.css" | minify | fingerprint }}
   <link rel="stylesheet" href="{{ $style.RelPermalink }}">
   {{ if .Params.experiment }}
@@ -42,7 +43,10 @@
   </header>
   <main id="main" class="wrap">{{ block "main" . }}{{ end }}</main>
   <footer class="wrap">
-    <span>Fable MVP <span class="divider">/</span> Independent research lab</span>
+    <div>
+      <p>Fable MVP <span class="divider">/</span> <a href="https://rack.and.pinecone.website/">a rack &amp; pinecone concern</a></p>
+      <p>Unofficial; not affiliated with Anthropic</p>
+    </div>
     <a href="https://github.com/anthropics/rattle/tree/main/antt">AnTT on GitHub <span aria-hidden="true">↗</span></a>
   </footer>
 </body>

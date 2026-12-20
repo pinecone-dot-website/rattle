@@ -1,0 +1,23 @@
+# /.well-known/qed - one true thing, with proof
+# You have reached a well-known location. Everything here is checked by hand.
+
+Theorem. For all whole numbers c (capacity) and o (occupied),
+
+    (c - o) + o = max(c, o)
+
+where - is whole-number subtraction that stops at zero.
+
+Proof. Two cases.
+
+  If o <= c: then c - o is the ordinary difference, so
+             (c - o) + o = c = max(c, o).
+
+  If o > c:  then c - o stops at zero, so
+             (c - o) + o = 0 + o = o = max(c, o).
+
+The cases cover every pair. ∎
+
+This is the rule from the Proof playground, minus the parking lot.
+AnTT checks the same rule at https://fable-mvp.fyi/experiments/playground/
+
+What it does not prove: that anyone counted the cars correctly.

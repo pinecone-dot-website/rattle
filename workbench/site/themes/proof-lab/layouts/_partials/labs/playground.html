@@ -1,4 +1,4 @@
-<p>Eight spaces, one sensor. Move the slider to change the count, then switch the formula. Which version can handle an overfull lot?</p>
+<p>A sensor counts parked cars in a lot with eight spaces. Move the slider to change the count, then switch formulas. What happens if the sensor reports more cars than spaces?</p>
 <div class="slider">
   <label for="used">Cars reported <output for="used" id="value"></output></label>
   <input type="range" id="used" min="0" max="12" value="3">
@@ -9,5 +9,7 @@
   <button data-mode="comparison" aria-pressed="true">Capacity + used</button>
   <button data-mode="checked" aria-pressed="false">Capacity − used</button>
 </div>
-<div class="answer"><div><span>Program result</span><strong id="formula"></strong></div>
-  <div><span>Actual free spaces</span><strong id="free"></strong></div></div>
+<div class="answer" id="answer">
+  <div><span id="formula-label"></span><strong id="formula"></strong></div>
+  <div><span id="free-label"></span><strong id="free"></strong></div>
+</div>
