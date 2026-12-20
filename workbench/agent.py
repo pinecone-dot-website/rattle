@@ -72,10 +72,10 @@ def summarize(task, report, code):
                 steps=report["counters"]["kernel_steps"])
 
 
-def invoke(source, command, *args):
+def invoke(source, command, *args, project=PROJECT):
     with tempfile.TemporaryDirectory(prefix="rattle-check-") as tmp:
         directory = Path(tmp)
-        (directory / "antt-project.json").write_text(json.dumps(PROJECT))
+        (directory / "antt-project.json").write_text(json.dumps(project))
         file = directory / "Lib.antt"
         file.write_text(source, encoding="utf8")
         try:

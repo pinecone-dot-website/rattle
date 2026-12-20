@@ -22,13 +22,15 @@ class Task:
     helpers: tuple[str, ...] = ()
     operators: tuple[str, ...] = ("min", "max")
     example: tuple[str, str] | None = None
+    public: bool = False
 
     def source(self, implementation: str, proof: str) -> str:
+        visibility = "pub " if self.public else ""
         return f"""{self.prelude}
-{self.name} : {'ℕ → ' * len(self.args.split())}{self.result_type}
+{visibility}{self.name} : {'ℕ → ' * len(self.args.split())}{self.result_type}
 {self.name} {self.args} = {implementation}
 
-correct : ({self.args} : ℕ) →
+{visibility}correct : ({self.args} : ℕ) →
     {self.contract}
 unfolding {self.name}
 correct {self.args} = {proof}
@@ -39,16 +41,16 @@ def ledger_task():
     # The independently checkable example is also the template. Never substitute
     # model output into a signature, helper, import or theorem statement.
     source = Path(__file__).with_name("ledger").joinpath("Lib.antt").read_text(encoding="utf8")
-    prelude, body = source.split("\ntransfer : ")
+    prelude, body = source.split("\npub transfer : ")
     implementation = body.split("\ntransfer sender receiver amount = ")[1].splitlines()[0]
-    contract = body.split("\ncorrect : (sender receiver amount : ℕ) →\n    ")[1].split("\nunfolding")[0]
+    contract = body.split("\npub correct : (sender receiver amount : ℕ) →\n    ")[1].split("\nunfolding")[0]
     proof = body.split("\ncorrect sender receiver amount = ")[1].strip()
     task = Task(
         "Bank ledger",
         "Move the requested cents if funds allow. Otherwise decline and keep both balances unchanged. "
         "The total must always stay the same.",
         "transfer", "sender receiver amount", contract, "(sender - amount, receiver + amount, true)",
-        result_type="ℕ × ℕ × Bool", prelude=prelude,
+        result_type="ℕ × ℕ × Bool", prelude=prelude, public=True,
         helpers=("deposit", "deposit_correct", "withdraw", "withdraw_correct"),
         operators=("cond", "leb", "true", "false"), example=(implementation, proof),
     )

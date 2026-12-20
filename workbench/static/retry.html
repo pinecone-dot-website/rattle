@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Rattle · Retry lab</title>
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/retry.css">
+  <script src="/retry.js" defer></script>
+</head>
+<body>
+<header><div class="wrap bar">
+  <div class="brand"><svg width="30" height="32" viewBox="0 0 32 32" fill="none" stroke-width="4.5" stroke-linejoin="round"><path stroke="#0f7764" d="M2 17l9 9L29 6"/><path stroke="#172d2a" d="M3 7h12L6 17m11 2 9 9"/></svg>Rattle</div>
+  <span class="divider">/</span><span>Retry lab</span>
+  <span class="spacer"></span><a class="retryLink" href="/#ledger">← Proof workbench</a>
+</div></header>
+<main class="wrap">
+  <section class="heading">
+    <div><h1>What if the response gets lost?</h1>
+    <p>Retry a transfer, change its amount or move it earlier. Only the first delivery of each ID can move money.</p></div>
+    <a class="retryLink" href="/api/retry/source" target="_blank" rel="noopener">View AnTT proofs ↗</a>
+  </section>
+  <div class="lab">
+    <div>
+      <section class="panel">
+        <div class="bar top">Delivery queue <span id="count"></span><span class="spacer"></span>
+          <select id="scenario" aria-label="Load a scenario">
+            <option value="mixed">All faults</option><option value="lost">Lost response</option>
+            <option value="late">Delayed decline</option><option value="conflict">ID conflict</option>
+            <option value="custom" disabled>Custom history</option>
+          </select>
+        </div>
+        <div id="queue"></div>
+        <div class="bar bottom"><button id="add">+ New ID</button><button id="batch">Retry batch</button>
+          <span class="spacer"></span><button class="primary" id="replay">Replay from start</button></div>
+      </section>
+      <section class="panel">
+        <div class="bar top">Replay history <span class="spacer"></span><span id="verified" class="badge">Pending</span></div>
+        <div id="balances" class="balances"></div>
+        <div id="timeline"></div>
+        <p id="notice" role="status"></p>
+      </section>
+    </div>
+    <aside>
+      <section class="panel">
+        <div class="bar top">Adversarial agent</div>
+        <div class="inside">
+          <p>Ask a local model for a sequence that exposes a faulty policy. Open search hides the three faults from the model.</p>
+          <label>Search mode<select id="target">
+            <option value="explore">Open search</option>
+            <option value="repeat">Apply every delivery</option>
+            <option value="forget">Forget declined IDs</option>
+            <option value="blind">Ignore changed payloads</option>
+          </select></label>
+          <label>Local model<select id="model"></select></label>
+          <button class="primary" id="attack" disabled>Find counterexample</button>
+          <p id="agentNote" role="status"></p>
+        </div>
+      </section>
+      <section class="panel">
+        <div class="bar top">Faults exposed <span class="spacer"></span><span id="score"></span></div>
+        <div class="inside" id="findings"></div>
+      </section>
+      <section class="panel">
+        <div class="bar top">Stress test</div>
+        <div class="inside"><p>Replay a seeded batch in the independent Python simulator.</p>
+          <button id="stress">Run 12,500 deliveries</button><p id="stressNote" role="status"></p>
+        </div>
+      </section>
+    </aside>
+  </div>
+  <footer>AnTT proofs cover ordered, atomic transfers with permanent receipts. Reordering first deliveries can change the result. No storage or network guarantees.</footer>
+</main>
+</body>
+</html>

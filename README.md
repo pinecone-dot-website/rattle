@@ -60,7 +60,7 @@ The compiler itself is [bootstrapped directly from AnTT](rattle/README.md#bootst
 
 ## Getting Started
 
-- To try a local AI proof agent with AnTT, open the [proof workbench](workbench/README.md). This branch adds three arithmetic exercises and a [two-account ledger](workbench/README.md#bank-ledger) that run without bootstrapping Rattle.
+- To try a local AI proof agent with AnTT, open the [proof workbench](workbench/README.md). This branch includes arithmetic exercises, a [two-account ledger](workbench/README.md#bank-ledger) and a [retry lab](workbench/README.md#retry-lab) with an adversarial agent. All run without bootstrapping Rattle.
 - To write Rattle programs, [build the compiler](rattle/README.md#building-from-source) and read [the guide](rattle/docs/GUIDE.md).
 - To learn AnTT, read [the primer](antt/docs/primer.md).
 - To work with an AI model, give it [the two skills](skills). They follow the Agent Skills format, so you can copy them into your tool's folder of skills.

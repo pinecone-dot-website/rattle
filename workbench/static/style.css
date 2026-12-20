@@ -16,6 +16,9 @@ header .bar { height:68px; gap:18px; font-weight:500 }
 .brand { font-size:21px; font-weight:700; letter-spacing:-.7px; color:#112d28 }
 .divider { color:#b8c6c3; font-weight:300; font-size:21px }
 .spacer { flex:1 }
+.retryLink { color:var(--green); text-decoration:none; font-weight:600; white-space:nowrap }
+.retryLink:hover { text-decoration:underline }
+@media(max-width:560px) { header .divider,header .divider + span { display:none } }
 svg:not(.brand svg) { width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round }
 button, select {
   font-family:inherit; font-weight:550; font-size:13px;

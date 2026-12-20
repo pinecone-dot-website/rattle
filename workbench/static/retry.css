@@ -1,0 +1,50 @@
+.lab { display:grid; grid-template-columns:minmax(0,2.15fr) minmax(290px,1fr); gap:18px }
+.lab>*,.panel { min-width:0 }
+.panel+.panel { margin-top:18px }
+.inside { padding:18px 22px }
+.inside>p:first-child { margin-top:0 }
+.inside p, #notice { font-size:14px }
+.inside select,.inside button { width:100%; max-width:none; margin-top:6px }
+.inside button,.inside label { display:block; margin-top:14px }
+.inside label { font-size:12px; color:var(--muted) }
+.inside select { color:#1b302e }
+.inside p:empty { display:none }
+#queue,#timeline { padding:6px 22px }
+.delivery,.event { display:grid; align-items:center; gap:9px; padding:6px 0 }
+.delivery { grid-template-columns:22px minmax(62px,.8fr) minmax(125px,1.5fr) minmax(90px,1fr) auto }
+.delivery input,.delivery select { min-width:0; width:100%; color:#1b302e; background:#fff; border-color:#cfdad6; font:13px var(--mono); height:34px }
+.delivery select { font:13px -apple-system,BlinkMacSystemFont,sans-serif }
+.delivery .buttons { gap:4px }
+.delivery button { padding:0 9px; height:32px }
+.delivery>span:first-child { color:var(--muted); font:12px var(--mono) }
+.delivery label { font-size:12px; color:var(--muted) }
+.delivery:not(:first-child) label span { display:none }
+.delivery:first-child { align-items:end }
+.delivery:first-child>span { padding-bottom:10px }
+#queue { padding-bottom:14px }
+.event { grid-template-columns:30px 1.4fr 1.2fr 1fr 1fr; font:13px var(--mono); min-height:39px; border-top:1px solid #eef1f0 }
+.event>:nth-last-child(-n+2) { text-align:right }
+.event .badge { justify-self:start; font-family:-apple-system,BlinkMacSystemFont,sans-serif }
+.event:first-child { color:var(--muted); border:none; font:12px -apple-system,BlinkMacSystemFont,sans-serif }
+#notice { padding:8px 22px 18px; margin:0 }
+#findings article+article { border-top:1px solid var(--border); margin-top:14px; padding-top:14px }
+#findings p { margin-top:5px; font-size:13px }
+#findings strong { font-size:14px }
+#score { color:var(--green) }
+#findings .caught { color:var(--green); font-weight:550 }
+.balances strong { font-size:22px }
+@media(max-width:1040px) { .lab { grid-template-columns:1fr } }
+@media(max-width:680px) {
+  .delivery { grid-template-columns:14px minmax(0,1fr) minmax(0,1.5fr) minmax(0,1.2fr); gap:5px }
+  .delivery .buttons { grid-column:2/-1; justify-content:flex-end }
+  .delivery+.delivery { border-top:1px solid #eef1f0 }
+  .delivery input,.delivery select { font-size:12px; padding:0 4px }
+  .delivery:first-child { align-items:end }
+  #queue,#timeline { padding:8px }
+  .bar.top,.bar.bottom { flex-wrap:wrap; gap:6px; padding:10px }
+  .bottom button { padding:0 8px; font-size:12px; min-width:max-content }
+  .balances strong { font-size:16px }
+  .event { font-size:11px; grid-template-columns:16px 1fr 1.35fr .9fr .9fr; gap:3px; overflow-wrap:anywhere }
+  .event .badge { font-size:11px; padding:3px 4px; white-space:normal }
+  .event .badge:before { display:none }
+}

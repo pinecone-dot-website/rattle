@@ -1,0 +1,6 @@
+{
+  "name": "retry",
+  "src": ".",
+  "mounts": {"ledger": "../ledger", "std": "../../antt/lib", "native": "../../antt/lib/native"},
+  "native-extensions": ["nat"]
+}

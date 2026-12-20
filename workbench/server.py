@@ -9,9 +9,12 @@ from pathlib import Path
 import zipfile
 
 from agent import check, DEFAULT_MODEL, MAX_TRIES, models, PROJECT, run, TASKS, transact
+import retries
 
 STATIC = Path(__file__).parent / "static"
 FILES = {"/": ("index.html", "text/html"), "/app.js": ("app.js", "text/javascript"),
+         "/retry": ("retry.html", "text/html"), "/retry.js": ("retry.js", "text/javascript"),
+         "/retry.css": ("retry.css", "text/css"),
          "/style.css": ("style.css", "text/css")}
 
 
@@ -42,7 +45,10 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         if not self.allowed():
             return self.send_error(403)
-        if self.path == "/api/tasks":
+        if self.path == "/api/retry/source":
+            self.start("text/plain; charset=utf-8")
+            self.wfile.write(retries.SOURCE.encode())
+        elif self.path == "/api/tasks":
             self.start("application/json")
             self.emit({key: asdict(task) for key, task in TASKS.items()})
         elif self.path == "/api/models":
@@ -61,7 +67,8 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         if not self.allowed() or self.headers.get_content_type() != "application/json":
             return self.send_error(403)
-        if self.path not in ("/api/check", "/api/run", "/api/download", "/api/entry"):
+        if self.path not in ("/api/check", "/api/run", "/api/download", "/api/entry",
+                             "/api/retry", "/api/adversary", "/api/stress"):
             return self.send_error(404)
         streaming = False
         try:
@@ -69,6 +76,16 @@ class Handler(BaseHTTPRequestHandler):
             if not 0 < size <= 4096:
                 raise ValueError("Invalid request size.")
             data = json.loads(self.rfile.read(size))
+            if self.path in ("/api/retry", "/api/adversary", "/api/stress"):
+                if self.path == "/api/retry":
+                    result = retries.audit(data["requests"])
+                elif self.path == "/api/adversary":
+                    result = retries.adversary(data["model"], data["target"])
+                else:
+                    result = retries.stress()
+                self.start("application/json")
+                self.emit(result)
+                return
             args = (TASKS[data["task"]], data["implementation"], data["proof"])
             if self.path == "/api/entry":
                 if data["task"] != "ledger":

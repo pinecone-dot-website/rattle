@@ -44,6 +44,36 @@ Zero is an accepted no-op. The model uses nonnegative integer cents with no mach
 
 Select **Start challenge** to replace the transfer with an unconditional debit and credit. The natural subtraction saturates at zero, so this version can create money. Try `(grind, grind, grind)` as its proof to see AnTT reject it. **Run agent** asks the model to supply the comparison, both return triples and a proof. The server combines those expressions with `cond`. The deposit and withdrawal definitions and proofs stay fixed. Posting is disabled until all six declarations pass. **Load example** restores the original module without resetting balances.
 
+## Retry lab
+
+Open [Retry lab](http://127.0.0.1:8765/retry) after starting the server. This separate experiment uses the checked-in ledger transfer and its proof. It starts with fresh fictional balances on every replay. Deposits and withdrawals remain in the bank ledger exercise.
+
+1. **All faults** shows three ways a transfer system can preserve its total and still get a transaction wrong. Compare the checked and faulty responses in the findings panel.
+2. **Delayed decline** starts with Tomas trying to send $50 from a $30 balance. Ines then sends him $25.25. Retrying the first ID still returns the original decline. Move the funding transfer earlier and replay. The first attempt now succeeds.
+3. **Retry** appends the same request. Edit its amount or direction to create an ID conflict. **Retry batch** appends the entire queue once. Select **Replay from start** to run the edited sequence. The interactive queue allows 1–16 deliveries, IDs 1–999999 and amounts up to $999,999.99.
+4. **Find counterexample** asks the selected local Ollama model for 2–6 deliveries. Open search gives it the intended behavior and the weak requirement that balances stay nonnegative and sum to the starting total. Targeted searches name one fault and give a hint. The model supplies data only. The server validates the input, checks the AnTT model, evaluates the history and compares each response and balance with three intentionally faulty Python policies. It reports success only for an observed difference, with up to three attempts. Finding no difference on a queue establishes no universal claim.
+5. **Run 12,500 deliveries** uses a seeded Python simulation, including duplicates and conflicts. It checks the running balances, replays from the beginning and redelivers the entire batch against the saved receipts. This finite test complements the proof. Interactive histories use AnTT directly and must agree with the independent Python implementation.
+
+### Proof scope
+
+Check the [AnTT retry model](retry/Lib.antt) independently from the repository root.
+
+```sh
+antt/target/debug/antt check --no-cache workbench/retry/Lib.antt
+```
+
+Each request carries an ID, direction and amount in cents. The first delivery applies the [ledger transfer](ledger/Lib.antt) and records both its payload and approval or decline. An identical retry returns that decision with current balances unchanged. Reusing the ID with a different payload returns a conflict and leaves the original receipt intact.
+
+| Theorems | Claim |
+|---|---|
+| `recorded`, `retry_same`, `reject_conflict` | First delivery, duplicate and conflict follow the rules above. |
+| `history_keeps`, `delayed_retry` | A receipt survives any finite intervening sequence and the original reply still holds. |
+| `history_total` | Any finite history preserves the combined balance. |
+| `replay_append` | Replaying a concatenated history gives the same state as replaying its two parts in order. |
+| `replay_again` | Redelivering an entire previously processed batch after any intervening history preserves the full state, including receipts. |
+
+The model assumes atomic, sequential delivery and permanent receipts. It gives at most one balance change per ID. It makes no guarantee that a request arrives, that the order of new requests is irrelevant, or that a real database survives a crash. The browser, Python code, transport and adversarial agent are outside the theorem.
+
 ## CLI and tests
 
 ```sh
