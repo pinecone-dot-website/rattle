@@ -1,0 +1,70 @@
+<section class="lab live" id="live" data-kind="{{ . }}" hidden aria-labelledby="live-title">
+  <div class="lab-top">
+    <h2 id="live-title">Check your own {{ if eq . "retry" }}payments{{ else if eq . "factory" }}sequence{{ else }}rule{{ end }}</h2>
+    <span class="stamp">Private preview</span>
+  </div>
+  <form id="editor" autocomplete="off">
+    <fieldset id="inputs">
+      {{ if or (eq . "ledger") (eq . "playground") }}
+        {{ if eq . "ledger" }}
+          <p>Approve a transfer only when the sender can pay. Keep the combined balance unchanged.</p>
+          <label>Transfer rule <small>Use sender, receiver, amount, cond and leb.</small>
+            <textarea id="implementation" rows="3" maxlength="256" spellcheck="false" required></textarea>
+          </label>
+        {{ else }}
+          <p>Return the free spaces for any capacity and car count. Subtraction stops at zero.</p>
+          <label>Free spaces <small>Use capacity and used.</small>
+            <input id="implementation" maxlength="256" spellcheck="false" required>
+          </label>
+        {{ end }}
+        <label>Proof <small>Try ?goal to leave the proof open.</small>
+          <input id="proof" maxlength="256" required spellcheck="false">
+        </label>
+        <div class="options">
+          <button type="button" id="example">Restore example</button>
+          <button type="button" id="broken">Try the faulty rule</button>
+        </div>
+      {{ else if eq . "retry" }}
+        <p>Use the same ID to retry a payment. Change its amount to test a conflict. Send up to 16 deliveries.</p>
+        <div id="deliveries"></div>
+        <template id="delivery">
+          <div class="delivery">
+            <label>ID <input type="number" min="1" max="999999" inputmode="numeric" required></label>
+            <label>Sender <select><option value="0">Ines</option><option value="1">Tomas</option></select></label>
+            <label>Cents <input type="number" min="0" max="99999999" inputmode="numeric" required></label>
+            <button type="button">Remove</button>
+          </div>
+        </template>
+        <div class="options">
+          <button type="button" id="add">New payment</button>
+          <button type="button" id="repeat">Retry last</button>
+          <button type="button" id="example">Load scenario above</button>
+        </div>
+      {{ else }}
+        <p>Start with two waters and one tea. Add up to 50 actions, then verify the policy and replay your sequence.</p>
+        <label class="field">Underpayment
+          <select id="short"><option value="hold">Keep credit</option><option value="refund">Refund now</option></select>
+        </label>
+        <div class="options" id="actions">
+          {{ range slice "Insert 25¢" "Insert $1" "Buy water" "Buy tea" "Jam water" "Jam tea" "Cancel purchase" }}
+            <button type="button">{{ . }}</button>
+          {{ end }}
+        </div>
+        <p id="history"></p>
+        <div class="options">
+          <button type="button" id="undo">Undo last</button>
+          <button type="button" id="clear">Clear</button>
+          <button type="button" id="example">Load scenario above</button>
+        </div>
+      {{ end }}
+    </fieldset>
+    <div class="options live-actions">
+      <button type="submit" class="primary" id="verify">Check with AnTT</button>
+      <button type="button" id="abort" hidden>Stop</button>
+      <button type="button" id="download" hidden>Recheck &amp; download ZIP</button>
+    </div>
+  </form>
+  <p id="verdict" role="status" aria-atomic="true"></p>
+  <div id="trace"></div>
+  <small>Only use fictional data. Checks run on the server. Reloading, a restart or 15 minutes of inactivity ends access to saved checks.</small>
+</section>

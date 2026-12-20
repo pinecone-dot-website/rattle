@@ -54,3 +54,21 @@ The archive contains a relative-path project, the submitted inputs and instructi
 ## Before persistent staging
 
 Provision a dedicated unprivileged account with a systemd user manager and the required cgroup controllers. Keep the release tree immutable to the service. Repeat the trial under representative traffic, check browser downloads and fallback behavior before considering a public route. No account creation, privileged service installation or public routing is performed by the trial.
+
+## Dedicated account
+
+The [setup script](deploy/setup-staging.sh) needs an interactive sudo terminal on the Debian 13 host. Run it as the SSH operator, whose primary group must be private. It creates the locked, non-login `fable-staging` account, enables its systemd user manager with linger and installs a root-owned copy of a tested release under `/opt/fable-staging`. It starts a two-hour transient service. The account, user manager and release persist when the service stops. It does not edit the system nginx configuration or listen on a TCP port.
+
+Use the tested Linux release bundle with the distro Python 3.13 wheels in `deps/`, extracted Bubblewrap in `bubblewrap/`, the checker, standard library and symlink targets in `antt/`, and matching worker and API files in `workbench/`. Include `staging-nginx.conf`. Copy the bundle as `api.tgz` alongside both scripts in a private directory. Compare the digest with the trusted local build. The installer verifies the digest again on the root-owned copy before extraction. Never install an untrusted archive.
+
+From the upload directory in a terminal on the Droplet, run the following with the verified digest.
+
+```sh
+bash setup-staging.sh "$digest"
+systemctl is-active fable-staging.service
+test -w /run/fable-staging/front.sock
+```
+
+The [launcher](deploy/run-staging.sh) exposes only the private nginx socket to the operator's group. Its worker and API sockets remain in a mode-0700 subdirectory. The 192 MiB limit on the launcher unit covers the broker, API and nginx. Sandboxed jobs have their own 384 MiB user scopes. To stop early use `sudo systemctl stop fable-staging.service`. Inspect startup errors with `sudo journalctl -u fable-staging.service -n 30`. Check that the front socket disappears on shutdown.
+
+On the Mac, run [the browser preview](site/README.md#private-browser-preview). The default socket is `/run/fable-staging/front.sock`. For an isolated trial, the launcher also accepts a private absolute path ending in `/front.sock` as its only argument. Stop the temporary preview before switching accounts. Verify a real job through the dedicated account before treating provisioning as complete. A successful session handshake alone does not exercise the sandbox.

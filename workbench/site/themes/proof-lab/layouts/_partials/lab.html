@@ -10,6 +10,7 @@
     {{ partial (printf "labs/%s.html" $id) . }}
     <p id="note" role="status" aria-atomic="true"></p>
   </section>
+  {{ if eq hugo.Environment "staging" }}{{ partial "labs/live.html" $id }}{{ end }}
   <details class="proofs">
     <summary>Inspect the mathematics</summary>
     <p>AnTT checked the reference proofs before publication using native whole-number arithmetic. The browser replays recorded examples. It runs no proof checker.</p>
@@ -33,5 +34,7 @@
 </div>
 {{ $base := resources.Get "labs/common.js" }}
 {{ $lab := resources.Get (printf "labs/%s.js" $id) }}
-{{ $script := slice $base $lab | resources.Concat (printf "%s.js" $id) | minify | fingerprint }}
+{{ $parts := slice $base $lab }}
+{{ if eq hugo.Environment "staging" }}{{ $parts = $parts | append (resources.Get "labs/live.js") }}{{ end }}
+{{ $script := $parts | resources.Concat (printf "%s.js" $id) | minify | fingerprint }}
 <script defer src="{{ $script.RelPermalink }}"></script>

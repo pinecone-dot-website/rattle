@@ -1,0 +1,29 @@
+.live { background:#fbfcff }
+.live .lab-top { flex-wrap:wrap; margin-bottom:12px }
+.live h2 { font-size:30px; letter-spacing:-.04em }
+.live .stamp { color:var(--mint); background:#e3f3eb }
+.live fieldset { padding:0; margin:0; border:none; min-width:0 }
+.live fieldset p, .live small { color:var(--dim); font-size:15px }
+.live small { display:block; font-size:13px; margin-top:12px }
+.live label { display:block; margin:14px 0; font-weight:500 }
+.live label small { display:inline; font-weight:400; margin-left:4px }
+.live input, .live textarea, .live select {
+  border:1px solid #bfcae0; padding:10px; border-radius:5px; width:100%; min-height:44px;
+  display:block; font:16px/1.4 var(--mono); margin:5px 0 0; color:var(--ink); background:white
+}
+.live textarea { resize:vertical; vertical-align:top }
+.live .delivery { display:grid; align-items:end; grid-template-columns:1fr 1.25fr 1.3fr auto; gap:10px; margin:12px 0 }
+.live .delivery label { margin:0; min-width:0; font-size:14px }
+.live .delivery button { height:44px }
+.live .live-actions { border-top:1px solid var(--line); margin-top:18px; padding-top:18px }
+.live .options button { flex:0 1 auto }
+#history { margin:14px 0; font-size:14px; max-height:9rem; overflow:auto }
+#verdict:not(:empty) { border-left:3px solid; padding-left:12px; margin-top:18px; color:var(--blue) }
+#verdict[data-state=error] { color:var(--rust) }
+#verdict[data-state=verified] { color:var(--mint) }
+#trace p { margin-top:8px; font-size:15px }
+@media(max-width:540px) {
+  .live .delivery { grid-template-columns:1fr 1fr; gap:6px; padding-bottom:12px; border-bottom:1px solid var(--line) }
+  .live .options button { flex:auto }
+  .live h2 { font-size:26px }
+}

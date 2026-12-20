@@ -104,6 +104,7 @@ def check_static(browser, base):
     page = browser.new_page(java_script_enabled=False)
     for key, recording in records.items():
         assert page.goto(f"{base}/experiments/{key}/").status == 200
+        assert page.locator("#live").count() == 0
         assert page.is_hidden("#lab")
         assert "What the proof covers" in page.inner_text(".prose")
         assert json.loads(page.get_attribute("#lab", "data-recording")) == recording["data"]

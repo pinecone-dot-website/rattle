@@ -25,6 +25,10 @@
   {{ if .Params.experiment }}
     {{ $css := resources.Get "labs/lab.css" | minify | fingerprint }}
     <link rel="stylesheet" href="{{ $css.RelPermalink }}">
+    {{ if eq hugo.Environment "staging" }}
+      {{ $live := resources.Get "labs/live.css" | minify | fingerprint }}
+      <link rel="stylesheet" href="{{ $live.RelPermalink }}">
+    {{ end }}
   {{ end }}
 </head>
 <body>

@@ -149,3 +149,21 @@ The same [five-site monitor and stop conditions](#effect-on-other-sites) covered
 The maximum increase in median latency was 10.24 ms for Tabs in the higher-rate trial. Both runs used the existing SSH account and temporary private sockets. Test processes exited and the temporary directory was removed. No public server configuration changed.
 
 All 45 local tests passed. Separate ZIPs generated on macOS for playground, ledger, retry and vending were extracted in fresh directories on Linux with the matching release checker and libraries. AnTT admitted 2, 6, 26 and 24 declarations respectively with no holes or rejections. This exercised cross-platform relative paths using the prebuilt checker.
+
+## Dedicated account trial
+
+On 20 December 2026 the dedicated service started at 15:53 UTC. The first capacity request verified two declarations in 987 ms. Chrome connected through the SSH tunnel to the dedicated nginx socket and passed all four labs, including a rejected ledger, open proof, retry conflict and mid-stream cancellation. After downloading the playground archive, the test compared its model and relative mounts with the expected project. The local AnTT checker ran with caching disabled and admitted both declarations without holes. Simulated API failures left the recordings usable at all three browser widths.
+
+The monitored burst began at 15:55 UTC. Eight simultaneous 50-event vending requests returned two verified results in 13.665 and 27.073 seconds. The second waited 13.642 seconds. The other six returned HTTP 503 with a busy result in 12–33 ms. Neither job timed out. After the burst no AnTT or Bubblewrap processes remained under the staging account.
+
+The live job scope reported 50,000 CPU microseconds per 100,000, 384 MiB memory, zero swap and 64 tasks. The API service had a separate 192 MiB cap. No memory limit events appeared in the sampled scope or service. Available host memory stayed at or above 1,025 MiB in the samples and there was no swap-out.
+
+| Site                      | Median ms before / during / after |
+| ------------------------- | --------------------------------- |
+| fable-mvp.fyi             | 8.89 / 16.00 / 9.32               |
+| owneroperators.online     | 9.17 / 16.56 / 9.80               |
+| rack.and.pinecone.website | 8.93 / 15.63 / 9.32               |
+| tabs.pinecone.website     | 13.94 / 24.77 / 13.75             |
+| signals.pinecone.website  | 11.70 / 19.86 / 11.43             |
+
+The monitor sampled each of the five home pages every 1.5 seconds, with 12 baseline, 19 load and 10 recovery readings per site. All 205 probes returned HTTP 200. The largest increase in median response time was 10.83 ms on Tabs. This was a controlled burst. Actual visitor traffic volume was unknown.

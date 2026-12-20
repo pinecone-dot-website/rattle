@@ -1,6 +1,6 @@
 # Fable MVP
 
-[The public site](https://fable-mvp.fyi/) is a static Hugo project. Visitors replay recorded [workbench](../README.md) results in their browsers. Reading the walkthroughs and opening the proof source works without JavaScript. No API, checker or inference service runs on the public server.
+[The public site](https://fable-mvp.fyi/) is a static Hugo project. Visitors replay recorded [workbench](../README.md) results in their browsers. Reading the walkthroughs and opening the proof source works without JavaScript. The public site has no live API route. The private preview uses a separate SSH tunnel.
 
 ## Record and test
 
@@ -26,6 +26,14 @@ hugo --minify --cleanDestinationDir --panicOnWarning
 Edit the walkthroughs in `content/experiments/<slug>/index.md`. The custom theme in `themes/proof-lab/` builds the two experiment lists and reading order from the same pages. Use a unique ascending weight, a short question and a one-sentence description. The experiment ID selects the illustration. To start a draft, run `hugo new content experiments/example/index.md` and preview with `hugo server -D`.
 
 Before publishing, check the seven pages at narrow and wide widths. Confirm the numerical examples against the workbench, follow the next links and check the preview image and security contact. Keep the role mailbox monitored and update the expiry in `static/.well-known/security.txt` before it lapses.
+
+## Private browser preview
+
+With the [dedicated staging service](../STAGING.md#dedicated-account) active, run `./preview.sh` here. It reads the SSH target from the same ignored `.env` as the deployment script, builds Hugo with `--environment staging` in a temporary directory and forwards only a private Unix socket. Open [the local experiments](http://127.0.0.1:18765/experiments/). Stop with Ctrl-C.
+
+Each recording remains interactive on its own. The private editor beneath it calls the checker only on submission. A verified result enables a fresh recheck and ZIP download. Editing the inputs clears that result. Session tokens stay in page memory. The local relay accepts requests from its exact loopback origin and supplies the private API's expected host and origin.
+
+Run `uv run --with playwright python check_preview.py` in another terminal for the end-to-end checks. This submits real sample jobs. It then simulates busy, expired and unavailable responses and checks the fallback at three widths. The standard build and `check.py` exclude the private editor.
 
 ## Publish
 
