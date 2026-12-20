@@ -1,0 +1,9 @@
+{{ define "main" }}
+<div class="listing">
+  <p class="eyebrow">Lab guide</p>
+  <h1>{{ .Title }}</h1>
+  <p class="intro">{{ .Description }}</p>
+  {{ partial "catalog.html" . }}
+  <a class="more" href="/how-it-works/">How proof checking works <span aria-hidden="true">→</span></a>
+</div>
+{{ end }}

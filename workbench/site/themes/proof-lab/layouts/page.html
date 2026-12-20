@@ -1,0 +1,22 @@
+{{ define "main" }}
+<article>
+  {{ if .Params.experiment }}
+    <a class="eyebrow" href="/experiments/">Experiment {{ printf "%02d" .Weight }} / {{ .Title }}</a>
+    <h1>{{ .Params.question }}</h1>
+  {{ else }}
+    <p class="eyebrow">Lab guide</p>
+    <h1>{{ .Title }}</h1>
+    <p class="intro">{{ .Description }}</p>
+  {{ end }}
+  <div class="prose">{{ .Content }}</div>
+  {{ if .Params.experiment }}
+    {{ with .PrevInSection }}
+      <a class="more" href="{{ .RelPermalink }}">Next experiment · {{ .Title }} <span aria-hidden="true">→</span></a>
+    {{ else }}
+      <a class="more" href="/how-it-works/">How proof checking works <span aria-hidden="true">→</span></a>
+    {{ end }}
+  {{ else }}
+    <a class="more" href="/experiments/">Browse the experiments <span aria-hidden="true">→</span></a>
+  {{ end }}
+</article>
+{{ end }}

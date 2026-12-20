@@ -1,0 +1,10 @@
+<div class="catalog">
+  {{ range (site.GetPage "/experiments").RegularPages.ByWeight }}
+  <a href="{{ .RelPermalink }}" class="entry">
+    <div class="symbol">{{ partial "icon.html" .Params.experiment }}<span>{{ printf "%02d" .Weight }}</span></div>
+    <h3>{{ .Title }} <span aria-hidden="true">↗</span></h3>
+    <p>{{ .Params.question }}</p>
+    {{ if not $.IsHome }}<p class="summary">{{ .Description }}</p>{{ end }}
+  </a>
+  {{ end }}
+</div>
