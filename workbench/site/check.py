@@ -66,6 +66,33 @@ def check(page, base, screenshots=None):
         assert "Correct." not in page.inner_text("#note")
         fits()
 
+    assert page.goto(f"{base}/").status == 200
+    fits()
+    # Keep spaces in the minified heading even where CSS breaks the line.
+    assert page.text_content(".hero h1") == "Can we prove that AI-written code works?"
+    assert page.is_visible(".hero figcaption")
+    assert page.get_attribute(".hero .button", "href") == "/experiments/playground/"
+    for listing in (False, True):
+        if listing:
+            page.click('nav a[href="/experiments/"]')
+            fits()
+        entries = page.locator(".catalog .entry")
+        assert [item.get_attribute("href") for item in entries.all()] == [
+            f"/experiments/{key}/" for key in ("playground", "ledger", "retry", "factory")
+        ]
+        assert entries.locator("h3 span").all_text_contents() == ["→"] * 4
+        assert "quarter" in entries.last.inner_text()
+
+    page.click('nav a[href="/how-it-works/"]')
+    fits()
+    assert page.inner_text("article h1") == "How it works"
+    assert "proof" in page.inner_text("article .intro")
+    page.click('.prose a[href="/experiments/ledger/"]')
+    page.click('[data-cents="5525"]')
+    assert page.locator(".subtotal b").all_text_contents() == ["$150.50"] * 2
+    page.click('[data-cents="5526"]')
+    assert page.locator(".subtotal b").all_text_contents() == ["$150.50", "$150.51"]
+
     visit("retry")
     assert "retry_same" in page.text_content(".proofs")
     page.focus("#next")

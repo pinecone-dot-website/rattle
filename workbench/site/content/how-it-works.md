@@ -1,12 +1,17 @@
 ---
 title: How it works
-description: A test checks an example. A proof explains why a rule holds for every input the rule covers.
+description: Tests check the cases you try. A proof shows why a rule holds for every input it covers.
 ---
-## Start with a promise
 
-Suppose a program should transfer money only when the sender has enough. Try sending $10 from a $5 account. If it succeeds, you have found a **counterexample**. A single counterexample can disprove the promise.
+## What can a test miss?
 
-If the test passes, you still have every other balance and amount to consider.
+Tomas has $55.25. Test two banking programs by sending that amount to Ines. Both pass.
+
+Try again with the same balance and ask for $55.26. One bank declines. The other takes $55.25 from Tomas and credits Ines $55.26. **It just created a penny.**
+
+That penny is a **counterexample**. It breaks the rule that transfers must keep the total unchanged. A proof must cover every balance and amount, including that extra cent.
+
+Try it in the [bank ledger](/experiments/ledger/). Select **Exact balance**, then **1¢ over**.
 
 ## Write the contract
 
@@ -20,11 +25,11 @@ An AI can propose a program and a mathematical argument for why it meets the con
 
 A rejected proof might mean the program has a bug. It might also mean the argument is incomplete. Finding a specific input that breaks the rule helps tell those cases apart.
 
-## Try a recorded example
+## Try it yourself
 
-On the [experiment pages](/experiments/), the sliders and buttons replay results prepared before publication. You can compare two programs instantly, even when the proof checker is offline. In the Retry Lab the faulty bank is a separate simulation.
+On the [experiment pages](/experiments/), the sliders and buttons replay recorded results. You can compare two programs even when the checker is offline. In the retry lab the faulty bank is a separate simulation.
 
-Open **Inspect the mathematics** to read the program, the rule and the proof that AnTT checked. A single row of numbers shows what happened for one input. The proof explains why the rule holds across all allowed inputs.
+Open **Inspect the mathematics** to read the code, contract and proof. In the live [proof playground](/experiments/playground/), select **Start challenge** to break a rule, repair it and ask AnTT to check your edit.
 
 ## Read the fine print
 

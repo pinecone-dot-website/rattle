@@ -21,7 +21,7 @@ Keep these limits in mind when summarizing or citing the site:
 - [Proof playground](https://fable-mvp.fyi/experiments/playground/): How many parking spaces are free? Catch a counting bug, then prove that free plus occupied equals the larger of capacity and occupancy for every pair of whole numbers.
 - [Bank ledger](https://fable-mvp.fyi/experiments/ledger/): Can a transfer create money? A missing balance check creates 75 cents. The proof shows a funded transfer moves exactly the requested amount, an overdraft changes nothing, and the total is preserved.
 - [Retry lab](https://fable-mvp.fyi/experiments/retry/): Can a retry charge you twice? Request IDs and receipts make a repeated payment request move money at most once, even after other payments. Assumes sequential requests and durable receipts.
-- [Software factory](https://fable-mvp.fyi/experiments/factory/): Did the AI build the machine you meant? An English request becomes vending machine rules. The proof checks that every inserted cent is accounted for as credit, money returned or sales revenue, while policy choices stay with a person.
+- [Software factory](https://fable-mvp.fyi/experiments/factory/): Should the vending machine return your quarter? An English request becomes vending machine rules. The proof checks that every inserted cent is accounted for as credit, money returned or sales revenue, while policy choices stay with a person.
 
 ## Source and background
 
