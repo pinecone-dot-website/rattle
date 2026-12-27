@@ -10,6 +10,9 @@
 {{ else if eq . "factory" }}
   <rect x="8" y="3" width="32" height="40" rx="2"/>
   <path d="M11 43v2m26-2v2M13 8h16v19H13zM13 18h16m-12-5v5m4-6v6m4-4v4m-8 4v5m4-5v5m4-4v4m8-12h3m-3 4h3m-3 4h3M13 32h22v6H13z"/>
+{{ else if eq . "overflow" }}
+  <rect x="3" y="14" width="42" height="26" rx="3"/>
+  <path d="M3 22h42M9 33h4m4 0h4m4 0h4m4 0h4M14 9V4h20v5m0 0-3-3m3 3 3-3"/>
 {{ else }}
   <path d="M5 25l12 12L43 9"/>
 {{ end }}

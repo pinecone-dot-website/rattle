@@ -4,7 +4,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 umask 077
 [[ $EUID -ne 0 && -n ${XDG_RUNTIME_DIR:-} ]]
-echo '1dd8d1ad1e3bdc3fc29eb78ccfed394623640cfd969c4bf9b208c07de78b668a  api.tgz' | sha256sum -c -
+echo '4d639cc641ae5c6cc169f20978f307b90dc57731b5e0bd051d102256311f55d9  api.tgz' | sha256sum -c -
 tmp=$(mktemp -d "$PWD/trial.XXXXXXXX")
 unit="fable-rehearse-$$.service"
 cleanup() {

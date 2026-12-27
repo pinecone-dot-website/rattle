@@ -6,7 +6,7 @@ umask 077
 out=$(mktemp -d /tmp/fable-publish.XXXXXXXX)
 python3 ../../record.py
 (cd ../../site && hugo --environment live --minify --panicOnWarning --destination "$out/site")
-for lab in playground ledger retry factory; do
+for lab in playground ledger retry factory overflow; do
     grep -q 'Live beta' "$out/site/experiments/$lab/index.html"
 done
 for file in install.sh rollback.sh activate.sh ../run-staging.sh; do

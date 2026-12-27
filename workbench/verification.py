@@ -20,6 +20,9 @@ SAMPLES = {
     "ledger": ((5525, 9525, 5600), (5525, 9525, 5525), (5525, 9525, 5526),
                (5525, 9525, 5500), (0, 0, 0), (0, 1, 1), (1, 0, 1),
                (1, 2, 0), (100, 0, 25), (123, 456, 124)),
+    # Overflow inputs are width in bits, balance and deposit in cents. Each balance fits.
+    "overflow": ((16, 65500, 36), (16, 65500, 35), (16, 65500, 100), (16, 0, 0), (8, 255, 1),
+                 (8, 200, 55), (8, 200, 56), (1, 1, 1), (0, 0, 5), (32, 4294967295, 1)),
 }
 
 
@@ -28,6 +31,9 @@ def expected(key, inputs):
     if key == "capacity":
         capacity, used = inputs
         return max(capacity, used) - used
+    if key == "overflow":
+        width, balance, amount = inputs
+        return [balance + amount, 0] if balance + amount < 2 ** width else [balance, amount]
     sender, receiver, amount = inputs
     if amount <= sender:
         return [sender - amount, receiver + amount, True]
@@ -54,7 +60,8 @@ def sample_rule(key, source):
         return {}
     # Bound decimal outputs so cents and their sum remain exact in the browser.
     number = r"([0-9]{1,15})"
-    row = number if key == "capacity" else rf"\({number},\s*{number},\s*(true|false)\)"
+    row = {"capacity": number, "overflow": rf"\({number},\s*{number}\)"}.get(
+        key, rf"\({number},\s*{number},\s*(true|false)\)")
     match = re.fullmatch(r"\(" + r",\s*".join([row] * len(cases)) + r"\)", proc.stdout.strip())
     if not match:
         return {}
@@ -63,6 +70,8 @@ def sample_rule(key, source):
         actual = int(next(fields))
         if key == "ledger":
             actual = [actual, int(next(fields)), next(fields) == "true"]
+        elif key == "overflow":
+            actual = [actual, int(next(fields))]
         wanted = expected(key, inputs)
         if actual != wanted:
             return {"counterexample": dict(inputs=list(inputs), actual=actual, expected=wanted)}

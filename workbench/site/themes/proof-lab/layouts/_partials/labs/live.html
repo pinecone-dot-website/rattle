@@ -8,7 +8,7 @@
   {{ end }}
   <form id="editor" autocomplete="off">
     <fieldset id="inputs">
-      {{ if or (eq . "ledger") (eq . "playground") }}
+      {{ if in (slice "ledger" "playground" "overflow") . }}
         <div class="challenge" id="guide" tabindex="-1" role="group" aria-labelledby="stage">
           <div aria-live="polite" aria-atomic="true">
             <strong id="stage"></strong>
@@ -19,6 +19,8 @@
             <summary>Show a hint</summary>
             {{ if eq . "ledger" }}
               <p><code>cond</code> takes a test, an approval and a decline. Put <code>cond (leb amount sender)</code> before the current rule to test whether the amount fits. Add <code>(sender, receiver, false)</code> after it to decline without moving money.</p>
+            {{ else if eq . "overflow" }}
+              <p><code>cond</code> takes a test, an approval and a decline. Test <code>fits width (balance + amount)</code>. Approve with <code>(balance + amount, 0)</code> and decline with <code>(balance, amount)</code>, which hands the deposit back.</p>
             {{ else }}
               <p>Each arriving car takes away a free space. Change the operator between <code>capacity</code> and <code>used</code>. Subtraction stops at zero.</p>
             {{ end }}
@@ -31,6 +33,11 @@
         {{ if eq . "ledger" }}
           <p>Approve a transfer only when the sender can pay. Keep the combined balance unchanged.</p>
           <label>Transfer rule <small>Use sender, receiver, amount, cond and leb.</small>
+            <textarea id="implementation" rows="3" maxlength="256" spellcheck="false" required></textarea>
+          </label>
+        {{ else if eq . "overflow" }}
+          <p>Accept a deposit only when the new balance fits in <code>width</code> bits. Otherwise hand the money back.</p>
+          <label>Deposit rule <small>Use width, balance, amount, cond, fits, wrapping_add and saturating_add.</small>
             <textarea id="implementation" rows="3" maxlength="256" spellcheck="false" required></textarea>
           </label>
         {{ else }}
@@ -92,7 +99,7 @@
     </div>
   </form>
   <p id="verdict" role="status" aria-atomic="true"></p>
-  {{ if in (slice "playground" "ledger") . }}
+  {{ if in (slice "playground" "ledger" "overflow") . }}
     <div id="counterexample" hidden>
       <strong id="case-title">Recorded counterexample</strong>
       <p id="case-input"></p>

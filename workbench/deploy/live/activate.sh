@@ -5,7 +5,7 @@ cd "$(dirname "$0")"
 [[ $(id -un) == eric && $(uname -m) == x86_64 ]]
 digest=${1:?pass the SHA-256 digest of live.tgz}
 [[ $digest =~ ^[0-9a-f]{64}$ ]]
-api=1dd8d1ad1e3bdc3fc29eb78ccfed394623640cfd969c4bf9b208c07de78b668a
+api=4d639cc641ae5c6cc169f20978f307b90dc57731b5e0bd051d102256311f55d9
 printf '%s  live.tgz\n%s  api.tgz\n' "$digest" "$api" | sha256sum -c -
 sudo -v
 # Recheck the snapshots in a fresh, root-only directory before extraction.

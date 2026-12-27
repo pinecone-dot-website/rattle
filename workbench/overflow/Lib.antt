@@ -1,0 +1,42 @@
+from Prim.Native.Nat use min, ℕ, ◌+◌, ◌-◌, ◌%◌, ◌^◌, ◌≤◌, ◌<◌
+from native.Bool use ltb
+from std.Bool use Bool, cond
+from std.Path use ◌≡◌
+
+-- A register of width bits holds the whole numbers below 2 ^ width.
+-- A 16-bit gift card holds at most 65535 cents, or $655.35.
+abbrev pub wrapping_add : ℕ → ℕ → ℕ → ℕ
+wrapping_add width a b = (a + b) % 2 ^ width
+
+abbrev pub saturating_add : ℕ → ℕ → ℕ → ℕ
+saturating_add width a b = min (a + b) (2 ^ width - 1)
+
+abbrev pub fits : ℕ → ℕ → Bool
+fits width n = ltb n (2 ^ width)
+
+-- Each rule keeps a promise that describes only itself.
+wrapping_result : (width a b : ℕ) → wrapping_add width a b < 2 ^ width
+wrapping_result width a b = grind
+
+saturating_result : (width a b : ℕ) →
+    (saturating_add width a b < 2 ^ width) × (saturating_add width a b ≤ a + b)
+saturating_result width a b = grind
+
+-- A precondition moves the check to the caller, who must prove the sum fits.
+add_within : (width a b : ℕ) → a + b < 2 ^ width → ℕ
+add_within width a b fits = a + b
+
+top_up : (balance : ℕ) → balance ≤ 65000 → ℕ
+top_up balance small = add_within 16 balance 100 omega
+
+-- A deposit returns the new balance and the cents handed back.
+pub deposit : ℕ → ℕ → ℕ → ℕ × ℕ
+deposit width balance amount = cond (fits width (balance + amount)) (balance + amount, 0) (balance, amount)
+
+pub correct : (width balance amount : ℕ) →
+    balance < 2 ^ width →
+    ((deposit width balance amount).0 < 2 ^ width)
+    × ((deposit width balance amount).0 + (deposit width balance amount).1 ≡ balance + amount)
+    × (balance + amount < 2 ^ width → deposit width balance amount ≡ (balance + amount, 0))
+unfolding deposit
+correct width balance amount = grind

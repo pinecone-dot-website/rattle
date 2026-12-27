@@ -6,5 +6,5 @@ disableKinds = ["taxonomy", "term", "RSS"]
 enableRobotsTXT = true
 
 [params]
-  description = "Explore what mathematical proofs can tell us about AI-written software through four small experiments."
+  description = "Explore what mathematical proofs can tell us about AI-written software through five small experiments."
   image = "/preview.png"

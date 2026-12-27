@@ -17,6 +17,8 @@
 
 ## Next steps for learning
 
+The labs after these four are planned in the [curriculum](CURRICULUM.md), starting with machine integers.
+
 The public challenges cover two recorded faulty expressions and four prediction questions. The [dynamic checks](site/README.md#guided-challenges) extend the two editors to custom rules. Next, have a first-time visitor try a repair, then compare a confirmed mismatch with a failed proof that passes every sample. Use their feedback to shape the recorded repair suggestions in step 3.
 
 1. **Explain failures with counterexamples.** Start with the parking and transfer editors. Show the inputs, actual result, expected result and the promise that failed. With eight spaces and three cars, addition reports eleven free spaces. The contract requires free plus used to equal the larger of capacity and occupancy. Here 11 + 3 gives 14 instead of 8. A rejected proof alone does not establish a bug in the rule. Only show a counterexample when the submitted rule actually fails on the displayed inputs.

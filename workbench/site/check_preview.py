@@ -52,6 +52,10 @@ def challenge(page, lab):
         expect(page.locator("#actual")).to_have_text("11 free spaces")
         expect(page.locator("#expected")).to_have_text("5 free spaces")
         expect(evidence).to_contain_text("11 + 3 = 14")
+    elif lab == "overflow":
+        expect(page.locator("#actual")).to_have_text("Card $0.00 · Handed back $0.00")
+        expect(page.locator("#expected")).to_have_text("Card $655.00 · Handed back $0.36")
+        expect(evidence).to_contain_text("loses $655.36")
     else:
         expect(page.locator("#actual")).to_contain_text("$151.25")
         expect(page.locator("#expected")).to_contain_text("$150.50")
@@ -104,6 +108,17 @@ def examples(page):
     page.fill("#implementation", "0")
     expect(page.locator("#case-title")).to_contain_text("Recorded")
     expect(page.locator("#verdict")).to_be_empty()
+    # Refusing every deposit keeps the money but breaks the acceptance promise at an exact fill.
+    visit(page, "overflow")
+    page.fill("#implementation", "(balance, amount)")
+    check(page, "rejected")
+    expect(page.locator("#case-title")).to_have_text("Counterexample · Your rule")
+    expect(page.locator("#case-input")).to_contain_text("receives $0.35")
+    expect(page.locator("#actual")).to_have_text("Card $655.00 · Handed back $0.35")
+    expect(page.locator("#expected")).to_have_text("Card $655.35 · Handed back $0.00")
+    expect(page.locator("#promise")).to_contain_text("must accept")
+    expect(page.locator("#promise")).not_to_contain_text("loses")
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     print("PASS custom counterexamples, passing samples and edits", flush=True)
 
 
@@ -122,6 +137,8 @@ def real(page):
     print("PASS fresh check, open, rejection, download, edit", flush=True)
     challenge(page, "ledger")
     print("PASS ledger", flush=True)
+    challenge(page, "overflow")
+    print("PASS overflow", flush=True)
     visit(page, "retry")
     page.click("#repeat")
     page.locator(".delivery").last.locator("input").last.fill("2526")
@@ -167,10 +184,10 @@ def fallback(page):
 def recordings(page):
     for width in (1280, 390, 320):
         page.set_viewport_size({"width": width, "height": 900})
-        for lab in ("playground", "ledger", "retry", "factory"):
+        for lab in ("playground", "ledger", "retry", "factory", "overflow"):
             visit(page, lab)
             check(page, "unavailable")
-            if lab in ("playground", "ledger"):
+            if lab in ("playground", "ledger", "overflow"):
                 page.fill("#proof", "refl")
                 page.click("#goal")
                 for _ in range(3):
@@ -191,6 +208,9 @@ def recordings(page):
             elif lab == "ledger":
                 page.click('[data-cents="5525"]')
                 expect(page.locator("#reference .tomas")).to_have_text("$0.00")
+            elif lab == "overflow":
+                page.click('[data-cents="35"]')
+                expect(page.locator("#balance")).to_have_text("$655.35")
             else:
                 page.click("#next")
                 expect(page.locator("#progress")).to_contain_text("Step 1")

@@ -30,6 +30,8 @@
       <p>In <code>correct</code>, the first two clauses cover approval and decline. The third protects the combined balance. A transfer without the funds check fails this contract.</p>
     {{ else if eq $id "playground" }}
       <p>The rule <code>correct</code> must hold for all inputs. The plus version fails even though it gives the right answer when the lot is empty.</p>
+    {{ else if eq $id "overflow" }}
+      <p><code>wrapping_result</code> and <code>saturating_result</code> are true, but each describes only its own rule. The three promises in <code>correct</code> reject both. <code>add_within</code> shows the other fix: its caller must prove the sum fits.</p>
     {{ else }}
       <p>Compare the two <code>short</code> rules. Both policies have proofs. Under each one, <code>history_cash</code> accounts for every cent. The three rejected attempts change individual branches of the first machine.</p>
     {{ end }}
@@ -47,7 +49,7 @@
 {{ $lab := resources.Get (printf "labs/%s.js" $id) }}
 {{ $parts := slice $base $lab }}
 {{ if in (slice "staging" "live") hugo.Environment }}
-  {{ if in (slice "playground" "ledger") $id }}
+  {{ if in (slice "playground" "ledger" "overflow") $id }}
     {{ $parts = $parts | append (resources.Get "labs/challenge.js") }}
   {{ end }}
   {{ $parts = $parts | append (resources.Get "labs/live.js") }}

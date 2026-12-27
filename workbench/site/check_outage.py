@@ -20,10 +20,10 @@ def exercise():
         page.on("response", lambda r: statuses.append(r.status) if "/api/" in r.url else None)
         check_preview.recordings(page)
         # One submission per editor plus two guided repairs at each width.
-        assert statuses == [503] * 18, statuses
+        assert statuses == [503] * 24, statuses
         assert not errors, errors
         browser.close()
-        print("PASS 18 unavailable responses from the local relay")
+        print("PASS 24 unavailable responses from the local relay")
 
 
 async def main(environment):

@@ -2,9 +2,10 @@
 title: Software factory
 weight: 4
 experiment: factory
-question: Did the AI build the machine you meant?
-description: Turn an English request into precise vending machine rules and spot the choices a proof cannot make for you.
+question: Should the vending machine return your quarter?
+description: Ask an AI to build a machine that sells water for 75¢. Two different refund policies fit that request.
 ---
+
 > Build a machine that sells water for 75 cents and tea for $1.25.
 
 You put in a quarter and choose water. Should the machine keep your credit while you find more coins, or return the quarter immediately?
@@ -17,11 +18,11 @@ In the full experiment, an AI drafts the rules and a second review looks for amb
 
 The two prepared contracts differ on underpayment. Suppose you decide to keep partial payments as credit, refund sold-out selections and return all credit on a jam. Here is what three separate purchases should look like.
 
-| Inserted | Water selection | Result |
-| ---: | --- | --- |
-| $0.25 | In stock | $0.25 credit |
-| $1.00 | In stock | Water and $0.25 change |
-| $1.00 | Jammed | $1.00 refund |
+| Inserted | Water selection | Result                 |
+| -------: | --------------- | ---------------------- |
+|    $0.25 | In stock        | $0.25 credit           |
+|    $1.00 | In stock        | Water and $0.25 change |
+|    $1.00 | Jammed          | $1.00 refund           |
 
 ## What the proof covers
 
