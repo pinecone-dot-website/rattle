@@ -78,10 +78,11 @@ def check(page, base, screenshots=None):
             fits()
         entries = page.locator(".catalog .entry")
         assert [item.get_attribute("href") for item in entries.all()] == [
-            f"/experiments/{key}/" for key in ("playground", "ledger", "retry", "factory")
+            f"/experiments/{key}/" for key in ("playground", "ledger", "retry", "factory", "overflow")
         ]
-        assert entries.locator("h3 span").all_text_contents() == ["→"] * 4
-        assert "quarter" in entries.last.inner_text()
+        assert entries.locator("h3 span").all_text_contents() == ["→"] * 5
+        assert "quarter" in entries.nth(3).inner_text()
+        assert "poor" in entries.last.inner_text()
 
     page.click('nav a[href="/how-it-works/"]')
     fits()
@@ -165,6 +166,30 @@ def check(page, base, screenshots=None):
     capture("factory")
     predict("short", "Keep the credit", True)
     predict("refund", "Keep the credit", False)
+
+    visit("overflow")
+    # 65,500 + 36 cents is exactly 2^16, so the wrapped card reads zero.
+    assert page.inner_text("#balance") == "$0.00" and page.inner_text("#refund") == "$0.00"
+    assert page.locator("#bits span").count() == 17
+    assert page.locator("#bits .dropped").count() == 1
+    assert "Counterexample" in page.inner_text("#note") and "$655.36" in page.inner_text("#note")
+    capture("overflow")
+    page.click('[data-mode="saturating"]')
+    assert page.inner_text("#balance") == "$655.35" and "$0.01" in page.inner_text("#note")
+    assert page.locator("#bits .dropped").count() == 0
+    page.click('[data-mode="checked"]')
+    assert page.inner_text("#balance") == "$655.00" and page.inner_text("#refund") == "$0.36"
+    assert page.inner_text("#note").startswith("Declined")
+    page.click('[data-cents="35"]')
+    assert page.inner_text("#balance") == "$655.35" and page.inner_text("#refund") == "$0.00"
+    assert "accepted" in page.inner_text("#note")
+    assert "fits in 16 bits" in page.inner_text("#sum")
+    page.press("#amount", "ArrowRight")
+    assert page.inner_text("#refund") == "$0.36" and "17 bits" in page.inner_text("#sum")
+    page.click('[data-cents="100"]')
+    page.click('[data-mode="wrapping"]')
+    assert page.inner_text("#balance") == "$0.64"
+    fits()
 
 
 def check_static(browser, base, live=False):

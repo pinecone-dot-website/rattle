@@ -59,6 +59,29 @@ def ledger_task():
     return task
 
 
+def overflow_task():
+    # As with the ledger, the checked module is the template. The helpers stay
+    # fixed so an edit can only choose among the three addition rules.
+    source = Path(__file__).with_name("overflow").joinpath("Lib.antt").read_text(encoding="utf8")
+    prelude, body = source.split("\npub deposit : ")
+    implementation = body.split("\ndeposit width balance amount = ")[1].splitlines()[0]
+    contract = body.split("\npub correct : (width balance amount : ℕ) →\n    ")[1].split("\nunfolding")[0]
+    proof = body.split("\ncorrect width balance amount = ")[1].strip()
+    task = Task(
+        "Machine numbers",
+        "Add a deposit to a balance stored in width bits. The balance must still fit, every cent must "
+        "be kept or handed back, and a deposit that fits must be accepted.",
+        "deposit", "width balance amount", contract, "(wrapping_add width balance amount, 0)",
+        result_type="ℕ × ℕ", prelude=prelude, public=True,
+        helpers=("wrapping_add", "saturating_add", "fits", "wrapping_result", "saturating_result",
+                 "add_within", "top_up"),
+        operators=("cond", "fits", "wrapping_add", "saturating_add"), example=(implementation, proof),
+    )
+    if task.source(*task.example) != source:
+        raise ValueError("Overflow template and reference module disagree.")
+    return task
+
+
 TASKS = {
     "capacity": Task(
         "Buffer capacity", "Return the number of free slots in a buffer. If usage exceeds capacity, return zero.",
@@ -76,4 +99,5 @@ TASKS = {
         "(n ≤ packets n * 8) × (packets n * 8 < n + 8)", "n / 8",
     ),
     "ledger": ledger_task(),
+    "overflow": overflow_task(),
 }

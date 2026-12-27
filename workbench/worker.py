@@ -10,6 +10,7 @@ import stat
 import sys
 import time
 
+import agent
 import factory
 import retries
 from verification import MAX_REQUEST, MAX_RESPONSE, SAMPLES, expected, parse, unique_object
@@ -46,6 +47,10 @@ def diagnostic(data, key):
             if not isinstance(value, list) or len(value) != 3 or type(value[2]) is not bool:
                 raise ValueError
             numbers = value[:2]
+        elif key == "overflow":
+            if not isinstance(value, list) or len(value) != 2:
+                raise ValueError
+            numbers = value
         else:
             numbers = [value]
         if any(type(n) is not int or not 0 <= n < 10**15 for n in numbers):
@@ -88,7 +93,7 @@ def response(raw, job):
                 or sum(state["stocks"]) + state["sold"] != sum(p["stock"] for p in products)):
             raise ValueError
         result["state"] = state
-    elif checked != (6 if job["task"] == "ledger" else 2):
+    elif checked != len(agent.TASKS[job["task"]].helpers) + 2:
         raise ValueError
     if set(result) != set(data):
         raise ValueError

@@ -1,6 +1,5 @@
 // Only associate a recording with its own rule. Keep word boundaries intact.
 function ruleChallenge(kind, examples, load, draft) {
-  const ledger = kind === "ledger";
   const rule = get("implementation");
   const evidence = get("counterexample");
   const hint = get("hint");
@@ -8,15 +7,6 @@ function ruleChallenge(kind, examples, load, draft) {
   const normal = text => text.trim().replace(/ +/g, " ");
   const faulty = () => normal(rule.value) === normal(examples[1].implementation);
   let step = 0, saved;
-  const [ines, tomas] = data.opening || [];
-  const amount = ledger ? data.minimum + data.comparison.length - 1 : null;
-  const recorded = ledger
-    ? {inputs:[tomas, ines, amount], actual:data.comparison.at(-1), expected:data.checked.at(-1)}
-    : {inputs:[data.capacity, 3], actual:data.comparison[3], expected:data.checked[3]};
-  const passing = ledger
-    ? "Tomas sends all " + money(tomas) + " to Ines. The transfer goes through and their total stays at " + money(ines + tomas) + "."
-    : "An empty lot with " + data.capacity + " spaces has " + data.checked[0] + " free spaces.";
-  const test = ledger ? "Try sending " + money(amount) : "Park 3 cars";
 
   function parkingCase({inputs:[capacity, used], actual, expected}) {
     const spaces = n => n + (n === 1 ? " free space" : " free spaces");
@@ -50,13 +40,60 @@ function ruleChallenge(kind, examples, load, draft) {
                     : "Return (sender, receiver, false) when the sender cannot pay.");
   }
 
+  // Widths reach 32 bits, so keep the limit exact with whole-number arithmetic.
+  function depositCase({inputs:[width, balance, cents], actual, expected}) {
+    const outcome = ([kept, back]) => "Card " + money(kept) + " · Handed back " + money(back);
+    show("case-input", "A " + width + "-bit card holds up to " + money(2 ** width - 1) +
+      ". It has " + money(balance) + " and receives " + money(cents) + ".");
+    show("actual", outcome(actual));
+    show("expected", outcome(expected));
+    const lost = balance + cents - actual[0] - actual[1];
+    const fits = expected[1] === 0;
+    show("promise", (fits
+      ? "The sum fits, so the card must accept the whole deposit."
+      : "The sum needs more than " + width + " bits, so the card must decline and hand the money back.") +
+      (lost > 0 ? " This rule loses " + money(lost) + "." : lost < 0 ? " This rule creates " + money(-lost) + "." : ""));
+    show("case-advice", fits
+      ? "Accept with (balance + amount, 0) when fits width (balance + amount) is true. An exact fill is allowed."
+      : "Test fits width (balance + amount) with cond. Return (balance, amount) when the sum does not fit.");
+  }
+
+  const stories = {
+    playground: () => ({
+      recorded: {inputs:[data.capacity, 3], actual:data.comparison[3], expected:data.checked[3]},
+      passing: "An empty lot with " + data.capacity + " spaces has " + data.checked[0] + " free spaces.",
+      test: "Park 3 cars", title: "Can you fix the parking counter?", fault: "Switch to addition",
+      describe: parkingCase,
+    }),
+    ledger: () => {
+      const [ines, tomas] = data.opening;
+      const amount = data.minimum + data.comparison.length - 1;
+      return {
+        recorded: {inputs:[tomas, ines, amount], actual:data.comparison.at(-1), expected:data.checked.at(-1)},
+        passing: "Tomas sends all " + money(tomas) + " to Ines. The transfer goes through and their total stays at " + money(ines + tomas) + ".",
+        test: "Try sending " + money(amount), title: "Can you prevent an overdraft?", fault: "Remove the funds check",
+        describe: transferCase,
+      };
+    },
+    overflow: () => {
+      const over = 2 ** data.width - data.opening, fill = over - 1;
+      return {
+        recorded: {inputs:[data.width, data.opening, over], actual:data.wrapping[over], expected:data.checked[over]},
+        passing: "A " + money(fill) + " deposit fills the card to " + money(data.opening + fill) + ". Every rule accepts it.",
+        test: "Deposit " + money(over), title: "Can you stop the card from wrapping?", fault: "Switch to wrapping",
+        describe: depositCase,
+      };
+    },
+  };
+  const story = stories[kind]();
+  const recorded = story.recorded;
+
   function display(example, live) {
     if (live || !step) get("verdict").after(evidence);
     else get("case-slot").append(evidence);
     show("case-title", live ? "Counterexample · Your rule" :
       step ? "Recorded counterexample · Faulty rule from step 2" : "Recorded counterexample");
-    if (ledger) transferCase(example);
-    else parkingCase(example);
+    story.describe(example);
     get("case-hint").open = false;
     get("case-hint").hidden = !live && step !== 0;
     evidence.hidden = false;
@@ -87,13 +124,13 @@ function ruleChallenge(kind, examples, load, draft) {
     hint.hidden = true;
     hint.open = false;
     if (!step) {
-      show("stage", ledger ? "Can you prevent an overdraft?" : "Can you fix the parking counter?");
+      show("stage", story.title);
       show("instruction", "Find a failing input and repair the rule in three steps.");
       show("advance", "Start challenge");
     } else if (preview) {
       show("stage", step === 1 ? "1 of 3 · Recorded example" : "2 of 3 · Same input, faulty rule");
-      show("instruction", step === 1 ? passing : "This still works. " + passing + " Try a harder case.");
-      show("advance", step === 1 ? (ledger ? "Remove the funds check" : "Switch to addition") : test);
+      show("instruction", step === 1 ? story.passing : "This still works. " + story.passing + " Try a harder case.");
+      show("advance", step === 1 ? story.fault : story.test);
     } else {
       show("advance", "Start over");
     }

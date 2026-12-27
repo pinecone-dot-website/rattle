@@ -100,6 +100,39 @@ def playground():
     return result
 
 
+def overflow():
+    """A 16-bit gift card at $655.00. Every value comes from AnTT and must match Python."""
+    task = agent.TASKS["overflow"]
+    width, opening, amounts = 16, 65500, range(0, 101)
+    cap = 2 ** width
+    good = agent.check(task, *task.example)
+    require(good["status"] == "verified", "Overflow proof failed")
+    rules = {"wrapping": "(wrapping_add width balance amount, 0)",
+             "saturating": "(saturating_add width balance amount, 0)"}
+    proofs = [dict(title="Checked deposit", count=len(good["checked"]), source=good["source"])]
+    for key, implementation in rules.items():
+        bad = agent.check(task, implementation, task.example[1])
+        require(bad["status"] == "rejected" and "deposit" in bad["checked"]
+                and "correct" not in bad["checked"] and bad["errors"], f"Unexpected {key} verdict")
+        proofs.append(dict(title=key.capitalize() + " deposit", source=bad["source"], failed="correct"))
+    # Evaluate all three rules from the verified module, which defines each helper.
+    terms = [f"deposit {width} {opening} {n}" for n in amounts]
+    terms += [f"(wrapping_add {width} {opening} {n}, 0)" for n in amounts]
+    terms += [f"(saturating_add {width} {opening} {n}, 0)" for n in amounts]
+    values = evaluate_many(good["source"], terms, "ℕ × ℕ")
+    count = len(amounts)
+    cases = dict(checked=values[:count], wrapping=values[count:2 * count], saturating=values[2 * count:])
+    for n, checked, wrapping, saturating in zip(amounts, *cases.values()):
+        total = opening + n
+        require(list(checked) == ([total, 0] if total < cap else [opening, n]), f"Checked rule at {n}")
+        require(list(wrapping) == [total % cap, 0], f"Wrapping rule at {n}")
+        require(list(saturating) == [min(total, cap - 1), 0], f"Saturating rule at {n}")
+        require(sum(checked) == total, f"Checked deposit lost money at {n}")
+    require(sum(cases["wrapping"][36]) == 0 and sum(cases["saturating"][100]) == 65535,
+            "Unexpected overflow story")
+    return dict(data=dict(cases, width=width, opening=opening, minimum=amounts.start), proofs=proofs)
+
+
 def vending():
     spec = factory.DEMO
     choices = dict(stocked="leb 1 stock", funded="leb price credit", success=factory.SOLD,
@@ -153,13 +186,14 @@ def vending():
 def main():
     # Keep the recording stable across site-only commits. Never claim that
     # local edits to the models came from a clean revision.
-    inputs = ["../antt", "agent.py", "factory.py", "tasks.py", "retries.py", "ledger", "retry", "vending"]
+    inputs = ["../antt", "agent.py", "factory.py", "tasks.py", "retries.py", "ledger", "overflow", "retry", "vending"]
     revision = subprocess.check_output(["git", "log", "-1", "--format=%h", "--", *inputs],
                                        cwd=HERE, text=True).strip()
     if subprocess.check_output(["git", "status", "--porcelain", "--", *inputs], cwd=HERE):
         revision += " + local changes"
     records = {}
-    for name, build in [("retry", retry), ("ledger", ledger), ("playground", playground), ("factory", vending)]:
+    for name, build in [("retry", retry), ("ledger", ledger), ("playground", playground), ("factory", vending),
+                        ("overflow", overflow)]:
         print(f"Recording {name}…", flush=True)
         records[name] = dict(revision=revision, **build())
     DEST.parent.mkdir(exist_ok=True)

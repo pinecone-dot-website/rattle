@@ -83,7 +83,8 @@
     };
     readJob = () => ({op:"vending", short:get("short").value, events});
   } else {
-    const task = kind === "ledger" ? "ledger" : "capacity";
+    const task = kind === "playground" ? "capacity" : kind;
+    const name = {capacity:"remaining", ledger:"transfer", overflow:"deposit"}[task];
     const proof = get("proof");
     const goal = get("goal");
     let savedProof;
@@ -110,7 +111,7 @@
     const examples = Array.from(document.querySelectorAll(".model pre code"), block => {
       const lines = block.textContent.split("\n");
       const rhs = name => lines.find(line => line.startsWith(name + " ") && line.includes(" = ")).split(" = ")[1];
-      return {implementation:rhs(task === "ledger" ? "transfer" : "remaining"), proof:rhs("correct")};
+      return {implementation:rhs(name), proof:rhs("correct")};
     });
     function load(example) {
       get("implementation").value = example.implementation;

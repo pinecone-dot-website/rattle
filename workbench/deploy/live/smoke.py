@@ -56,7 +56,7 @@ def expect(path, body, code, **kwargs):
 
 def run():
     if not args.socket:
-        for name in ("playground", "ledger", "retry", "factory"):
+        for name in ("playground", "ledger", "retry", "factory", "overflow"):
             page = expect(f"/experiments/{name}/", None, 200)
             require(b"Live beta" in page and b"Recorded example" in page, "Wrong build")
     if args.edge:

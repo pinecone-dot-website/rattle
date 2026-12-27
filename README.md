@@ -10,7 +10,7 @@ Keeping the total constant leaves out a rather important promise. **The same pay
 
 ## What this fork adds
 
-- **[Four browser experiments](https://fable-mvp.fyi/experiments/).** Count parking spaces, catch a bank creating 75 cents, retry a payment and decide what a vending machine owes you for a quarter. Follow the annotated proofs, fix a broken rule and ask AnTT to check your repair. No installation required.
+- **[Five browser experiments](https://fable-mvp.fyi/experiments/).** Count parking spaces, catch a bank creating 75 cents, retry a payment, decide what a vending machine owes you for a quarter and watch a gift card wrap to zero. Follow the annotated proofs, fix a broken rule and ask AnTT to check your repair. No installation required.
 - **[A local proof workbench](workbench/README.md#run-locally).** Repair a [two-account ledger](workbench/README.md#bank-ledger) yourself or give a local model a turn through Ollama. With the model running, you can also [design a vending machine in plain English](workbench/README.md#software-factory), review the rules and test the machine. No Rattle compiler build required.
 - **[The lab’s source](workbench/site/README.md) and [isolated verification worker](workbench/WORKER.md).** See how the site replays recorded examples, checks fresh submissions and looks for a counterexample when a proof fails.
 

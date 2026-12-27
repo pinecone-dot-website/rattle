@@ -24,7 +24,7 @@ In the parking editor, try `capacity + 1` and **Check with AnTT**. In the ledger
 
 Run `uv run --with playwright python check_preview.py --examples` against the local preview or add `--public` after deploying both the client and worker. This separate test submits three jobs, including a correct rule with a bad proof. Passing the ten examples leaves the rule unverified and the download unavailable.
 
-In all builds, advance one step in the retry lab’s same-ID or fresh-ID scenario, or in either vending underpayment scenario. Choose an answer to reveal the outcome, or use the regular next action to skip the question. `check.py` covers these predictions. `check_preview.py` tests both repairs and checks that unrelated rejections get no recorded counterexample. `check_outage.py` covers both challenge editors and all four regular editors while the checker is unavailable.
+In all builds, advance one step in the retry lab’s same-ID or fresh-ID scenario, or in either vending underpayment scenario. Choose an answer to reveal the outcome, or use the regular next action to skip the question. `check.py` covers these predictions. `check_preview.py` tests both repairs and checks that unrelated rejections get no recorded counterexample. `check_outage.py` covers the three challenge editors and all five regular editors while the checker is unavailable.
 
 ## Preview and edit
 
@@ -47,11 +47,11 @@ Each recording remains interactive on its own. The private editor beneath it cal
 
 Run `uv run --with playwright python check_preview.py` in another terminal for the end-to-end checks. This submits real sample jobs. It then simulates busy, expired and unavailable responses and checks the fallback at three widths. The standard build and `check.py` exclude the private editor.
 
-Run `uv run --with-requirements ../requirements-staging.txt --with playwright python check_outage.py` for an independent failure test. It builds a temporary staging site and starts the real relay on a separate loopback port with a missing backend socket. Chrome must see 503 on each submission, keep downloads hidden and allow all four recorded examples to advance at 1280, 390 and 320 pixels. This test needs no SSH access. The ordinary preview launcher closes when the SSH tunnel exits, so test this fallback with the relay still running.
+Run `uv run --with-requirements ../requirements-staging.txt --with playwright python check_outage.py` for an independent failure test. It builds a temporary staging site and starts the real relay on a separate loopback port with a missing backend socket. Chrome must see 503 on each submission, keep downloads hidden and allow all five recorded examples to advance at 1280, 390 and 320 pixels. This test needs no SSH access. The ordinary preview launcher closes when the SSH tunnel exits, so test this fallback with the relay still running.
 
 ## Live beta
 
-The [public beta installer](../deploy/live/README.md) uses a separate Hugo `live` build with four server-backed editors, a research notice and recorded examples. The ordinary `production` build is the recordings-only fallback. The private `staging` build still uses the local SSH preview. Keep the three build destinations separate.
+The [public beta installer](../deploy/live/README.md) uses a separate Hugo `live` build with five server-backed editors, a research notice and recorded examples. The ordinary `production` build is the recordings-only fallback. The private `staging` build still uses the local SSH preview. Keep the three build destinations separate.
 
 After activation, run `uv run --with playwright python check_preview.py --public` once from this directory. It submits real examples to the public site and verifies a ZIP download, then simulates API failures locally in the test browser.
 

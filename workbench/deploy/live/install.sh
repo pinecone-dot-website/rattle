@@ -15,7 +15,7 @@ socket=/run/fable-live/gateway/front.sock
 echo "96e56c385b5b368577a744b733253a5b0a947d1228862c2ccb00376b732af0f3  $vhost" | sha256sum -c -
 nginx -t
 [[ -s /var/www/fable-mvp.fyi/experiments/playground/index.html ]]
-for lab in playground ledger retry factory; do
+for lab in playground ledger retry factory overflow; do
     grep -q 'Live beta' "site/experiments/$lab/index.html"
 done
 [[ -s site/.well-known/security.txt && -s site/preview.png ]]

@@ -252,3 +252,58 @@ factory:
       "sale_stock c s p j =": |-
         Start with two waters and sell one. The machine still counts
         two on the shelf. Two left plus one sold cannot equal two.
+
+overflow:
+  common:
+    "from Prim.Native.Nat": |-
+      ℕ means whole numbers starting at zero. We count money in cents.
+      % is the remainder after division. ^ raises a number to a power.
+    "abbrev pub wrapping_add :": |-
+      Wrapping keeps the remainder after dividing by 2 ^ width.
+      At 16 bits, 65,536 cents leaves a remainder of 0.
+    "abbrev pub saturating_add :": |-
+      Saturating keeps the smaller of the true sum and the largest value.
+      At 16 bits the largest value is 2 ^ 16 − 1, or 65,535.
+    "abbrev pub fits :": |-
+      ltb n m asks whether n < m. Here it asks whether n fits in width bits.
+    "wrapping_result :": |-
+      A true promise: a wrapped result always fits.
+      It says nothing about where the missing cents went.
+    "saturating_result :": |-
+      Also true: the result fits and never exceeds the true sum.
+      The second half quietly admits that money can go missing.
+    "add_within :": |-
+      The fourth argument is a proof that a + b fits.
+      Nobody can call add_within without supplying one.
+    "top_up :": |-
+      This caller knows the balance is at most 65,000 cents, so adding
+      100 fits. omega proves it here, and no check runs later.
+    "pub deposit :": |-
+      Three numbers go in: the width, the balance and the deposit.
+      The pair that comes back is the new balance and the refund.
+    "pub correct :": |-
+      For every width, and every balance that fits:
+      1. The new balance still fits.
+      2. New balance plus refund equals old balance plus deposit.
+      3. A deposit that fits is accepted, with nothing refunded.
+  examples:
+    "Checked deposit":
+      "deposit width balance amount =": |-
+        Test the sum before changing anything. 65,500 + 36 does not
+        fit, so keep the balance and hand the 36 cents back.
+      "correct width balance amount =": |-
+        One grind proves all three promises, for every width.
+    "Wrapping deposit":
+      "deposit width balance amount =": |-
+        This version never refuses. 65,500 + 36 wraps to 0,
+        and nothing is handed back.
+      "correct width balance amount =": |-
+        Promise 2 fails. The new balance plus the refund is 0,
+        but the card received 65,536 cents.
+    "Saturating deposit":
+      "deposit width balance amount =": |-
+        This version stops at the limit. 65,500 + 100 becomes 65,535,
+        and nothing is handed back.
+      "correct width balance amount =": |-
+        Promise 2 fails. 65,535 + 0 is less than 65,600.
+        The missing 65 cents are the counterexample.

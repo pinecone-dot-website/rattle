@@ -54,7 +54,8 @@ def command():
     for name in ("lib", "third_party", "target/release/antt"):
         args += ["--ro-bind", str(ANTT / name), "/lab/antt/" + name]
     for name in ("agent.py", "factory.py", "tasks.py", "retries.py", "verification.py",
-                 "ledger/Lib.antt", "ledger/antt-project.json", "retry/Lib.antt", "vending/Machine.antt.in"):
+                 "ledger/Lib.antt", "ledger/antt-project.json", "overflow/Lib.antt",
+                 "overflow/antt-project.json", "retry/Lib.antt", "vending/Machine.antt.in"):
         args += ["--ro-bind", str(HERE / name), "/lab/workbench/" + name]
     return args + ["--remount-ro", "/", "--chdir", "/lab/workbench", str(python), "-B", "-E", "-s",
                    "/lab/workbench/verification.py"]

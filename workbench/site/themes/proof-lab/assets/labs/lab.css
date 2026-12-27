@@ -60,6 +60,14 @@ input[type=range] { margin:0; width:100%; cursor:pointer; accent-color:var(--blu
 #spaces span { height:40px; border:1px dashed #9baacf; border-radius:3px; background:var(--tint) }
 #spaces .occupied { background:var(--blue); border:1px solid #2243ca }
 #lot { margin-top:6px }
+.register { margin-top:16px }
+#bits { display:grid; grid-template-columns:repeat(17,1fr); gap:3px; font:500 15px/38px var(--mono); text-align:center }
+#bits span { border:1px solid #9baacf; border-radius:3px; background:var(--tint); color:var(--dim) }
+#bits .on { background:var(--blue); border-color:#2243ca; color:#fff }
+#bits .carry { border-style:dashed; background:#fff }
+#bits .carry.on { background:#fff; color:var(--blue); border-color:var(--blue) }
+#bits .carry.dropped { color:var(--rust); border-color:var(--rust); text-decoration:line-through }
+#sum { margin-top:6px }
 .answer { background:#fafbfe; margin-top:16px }
 .machine { background:#f6f8ff; grid-template-columns:1.25fr 1fr }
 .shelf { text-align:center; font-size:15px }
@@ -110,6 +118,7 @@ input[type=range] { margin:0; width:100%; cursor:pointer; accent-color:var(--blu
   .model summary span { display:block; margin:4px 0 0 15px }
   .options button { flex:1 0 42% }
   .answer strong { font-size:19px }
+  #bits { gap:2px; font-size:12px; line-height:30px }
 }
 @media(max-width:420px) {
   .answer.two-step { grid-template-columns:1fr }
